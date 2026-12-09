@@ -1,0 +1,16 @@
+# Mencegah directory listing
+Options -Indexes
+
+# Menentukan halaman awal
+DirectoryIndex index.php
+
+# Mengaktifkan URL rewriting
+RewriteEngine On
+
+# Melindungi folder internal
+RewriteRule ^(app|database|storage|\.git)(/|$) - [F,L,NC]
+
+# Melindungi file konfigurasi dan file tersembunyi tertentu
+<FilesMatch "^(?:\.env(?:\..*)?|\.gitignore)$">
+    Require all denied
+</FilesMatch>
