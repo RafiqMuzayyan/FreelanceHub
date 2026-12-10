@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">
+  <rect width="640" height="480" fill="#F8F1E5"/>
+  <rect x="40" y="40" width="560" height="400" rx="18" fill="#FFFFFF" stroke="#D9CFC7" stroke-width="2"/>
+  <rect x="72" y="72" width="496" height="230" rx="12" fill="#B98745"/>
+  <rect x="108" y="108" width="180" height="20" rx="6" fill="#FFFFFF"/>
+  <rect x="108" y="142" width="290" height="12" rx="6" fill="#D9CFC7"/>
+  <rect x="108" y="178" width="110" height="36" rx="8" fill="#C9B59C"/>
+  <rect x="72" y="328" width="240" height="18" rx="6" fill="#292724"/>
+  <rect x="72" y="360" width="380" height="12" rx="6" fill="#EFE9E3"/>
+  <text x="72" y="410" font-family="Manrope, Arial, sans-serif" font-size="15" font-weight="700" fill="#7D776F">Editorial Lookbook</text>
+</svg>
