@@ -93,7 +93,13 @@ require_once BASE_PATH . '/app/includes/client-layout-start.php';
                       <?= e($order['service_title']) ?>
                       <div class="caption"><?= e($order['freelancer_name']) ?></div>
                     </td>
-                    <td data-label="Total"><span class="caption text-muted">Menunggu Agreement</span></td>
+                    <td data-label="Total">
+                      <?php if ($order['agreement_total'] !== null): ?>
+                        <span class="price-text">Rp<?= number_format((float) $order['agreement_total'], 0, ',', '.') ?></span>
+                      <?php else: ?>
+                        <span class="caption text-muted">Menunggu Agreement</span>
+                      <?php endif; ?>
+                    </td>
                     <td data-label="Status">
                       <span class="<?= e(get_order_status_badge_class($order['status'])) ?>">
                         <?= e(format_order_status_label($order['status'])) ?>

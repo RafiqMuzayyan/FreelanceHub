@@ -98,9 +98,19 @@ function find_orders_by_client_id(int $clientId): array
             o.requirements,
             o.status,
             o.created_at,
-            u.full_name AS freelancer_name
+            u.full_name AS freelancer_name,
+            a.total_amount AS agreement_total
         FROM orders o
         INNER JOIN users u ON u.id = o.freelancer_id
+        LEFT JOIN agreements a
+            ON a.id = (
+                SELECT a2.id
+                FROM agreements a2
+                WHERE a2.order_id = o.id
+                  AND a2.status IN ('sent', 'approved')
+                ORDER BY a2.version_no DESC
+                LIMIT 1
+            )
         WHERE o.client_id = ?
         ORDER BY o.created_at DESC"
     );
@@ -113,7 +123,6 @@ function find_orders_by_client_id(int $clientId): array
 
     return $orders;
 }
-
 /**
  * Mengambil seluruh pesanan masuk milik satu Freelancer, urut dari yang terbaru.
  */
