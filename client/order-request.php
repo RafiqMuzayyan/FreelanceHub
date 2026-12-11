@@ -138,6 +138,7 @@ require_once BASE_PATH . '/app/includes/client-layout-start.php';
                         required
                         minlength="20"
                       ><?= e($old['description']) ?></textarea>
+                      <span class="form-hint">Minimal 20 karakter.</span>
                     </div>
                     <div class="form-field form-field--full">
                       <label for="or-output" class="form-label">
@@ -184,9 +185,6 @@ require_once BASE_PATH . '/app/includes/client-layout-start.php';
                       <button type="submit" class="btn btn-primary">
                         Kirim Order Request
                       </button>
-                      <a href="chat-negotiation.php" class="btn btn-outline">
-                        Lanjut ke Chat Order
-                      </a>
                     </div>
                   </form>
                 </div>

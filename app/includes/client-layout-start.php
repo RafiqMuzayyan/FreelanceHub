@@ -5,7 +5,7 @@ declare(strict_types=1);
 $activeClientMenu = $activeClientMenu ?? '';
 $topbarBreadcrumb = $topbarBreadcrumb ?? 'Client Workspace';
 $topbarTitle = $topbarTitle ?? 'Dashboard';
-$assetBase = $assetBase ?? '../assets';
+$assetBase = $assetBase ?? app_url('assets');
 $currentUserName = $_SESSION['user']['full_name'] ?? 'Pengguna';
 ?>
   <div class="drawer-backdrop" data-drawer-backdrop></div>

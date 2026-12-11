@@ -62,8 +62,8 @@ if ($errors === []) {
         $requirements
     );
 
-    header(
-        'Location: order-request.php?service_id='
+    redirect(
+        'client/order-request.php?service_id='
         . (int) $service['id']
         . '&created=' . urlencode($createdOrder['order_code'])
     );

@@ -21,5 +21,6 @@ if (mb_strlen($messageText) > 2000) {
 
 create_chat_message((int) $order['id'], $currentUserId, $messageText);
 
-header('Location: chat-negotiation.php?order_id=' . (int) $order['id']);
+$folder = ($currentUserId === (int) $order['client_id']) ? 'client' : 'freelance';
+redirect($folder . '/chat-negotiation.php?order_id=' . (int) $order['id']);
 exit;

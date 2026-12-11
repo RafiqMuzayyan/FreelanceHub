@@ -26,7 +26,7 @@ require_once BASE_PATH . '/app/includes/client-layout-start.php';
             <h1 class="h2">Pesanan Saya</h1>
             <p class="body-sm text-muted">Daftar seluruh pesanan Client. Klik pesanan untuk melihat progres, chat, Agreement, atau pembayaran.</p>
           </div>
-          <a href="order-request.html" class="btn btn-primary">Buat Order Request Contoh</a>
+          <!-- <a href="order-request.html" class="btn btn-primary">Buat Order Request Contoh</a> -->
         </div>
 
         <div class="card card-compact mb-4">

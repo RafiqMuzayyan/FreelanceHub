@@ -6,6 +6,6 @@ return [
     'name' => 'FreelanceHub',
     'environment' => 'local',
     'debug' => true,
-    'base_url' => 'http://localhost/FreelanceHub',
+    'base_url' => 'http://freelancehub.test',
     'timezone' => 'Asia/Jakarta',
 ];

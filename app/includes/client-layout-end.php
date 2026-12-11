@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 $activeClientMenu = $activeClientMenu ?? '';
-$assetBase = $assetBase ?? '../assets';
+$assetBase = $assetBase ?? app_url('assets');
 ?>
       </main>
     </div>

@@ -46,8 +46,8 @@ if ($totalAmount === false || $totalAmount <= 0) {
 
 if ($dpAmount === false || $dpAmount <= 0) {
     $errors[] = 'Besaran DP harus berupa angka lebih dari 0.';
-} elseif ($totalAmount !== false && $dpAmount >= $totalAmount) {
-    $errors[] = 'Besaran DP harus lebih kecil dari harga total agar ada sisa pelunasan.';
+} elseif ($totalAmount !== false && $dpAmount > ($totalAmount * 0.5)) {
+    $errors[] = 'Besaran DP maksimal 50% dari harga total.';
 }
 
 if ($durationDays === false || $durationDays < 1) {
@@ -65,6 +65,6 @@ if ($errors === []) {
         (int) $durationDays
     );
 
-    header('Location: agreement-form.php?order_id=' . (int) $order['id'] . '&sent=1');
+    redirect('freelance/agreement-form.php?order_id=' . (int) $order['id'] . '&sent=1');
     exit;
 }

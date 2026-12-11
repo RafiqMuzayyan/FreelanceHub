@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-$assetBase = $assetBase ?? '../assets';
+$assetBase = $assetBase ?? app_url('assets');
 ?>
   <footer class="site-footer">
     <div class="container">

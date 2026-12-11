@@ -187,7 +187,8 @@ require_once BASE_PATH . '/app/includes/freelancer-layout-start.php';
               </div>
               <div class="form-field">
                 <label for="ag-dp" class="form-label">Besaran DP (Rp) <span class="form-required">*</span></label>
-                <input id="ag-dp" name="dp_amount" type="number" min="0" step="100" class="input" value="<?= e($old['dp_amount']) ?>" placeholder="Contoh: 200000" required>
+                <input id="ag-dp" name="dp_amount" type="number" min="0" step="100" class="input" value="<?= e($old['dp_amount']) ?>" placeholder="Contoh: 200000 (maks. 50%)" required>
+                <span id="ag-dp-hint" class="form-hint">Maksimal 50% dari harga total.</span>
               </div>
               <div class="form-field">
                 <label for="ag-rem" class="form-label">Sisa Pembayaran (Otomatis)</label>
@@ -208,23 +209,6 @@ require_once BASE_PATH . '/app/includes/freelancer-layout-start.php';
             </form>
           </div>
 
-          <script>
-            (function () {
-              const totalInput = document.getElementById('ag-total');
-              const dpInput = document.getElementById('ag-dp');
-              const remInput = document.getElementById('ag-rem');
-              if (!totalInput || !dpInput || !remInput) return;
-
-              function updateRemaining() {
-                const total = parseFloat(totalInput.value) || 0;
-                const dp = parseFloat(dpInput.value) || 0;
-                const remaining = Math.max(0, total - dp);
-                remInput.value = 'Rp' + remaining.toLocaleString('id-ID');
-              }
-
-              totalInput.addEventListener('input', updateRemaining);
-              dpInput.addEventListener('input', updateRemaining);
-            })();
-          </script>
+          <script src="<?=e(app_url('assets/js/agreement-form.js'))?>"></script>
         <?php endif; ?>
 <?php require_once BASE_PATH . '/app/includes/freelancer-layout-end.php'; ?>

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 $pageTitle = $pageTitle ?? 'FreelanceHub';
-$assetBase = $assetBase ?? '../assets';
+$assetBase = $assetBase ?? app_url('assets');
 ?>
 <!DOCTYPE html>
 <html lang="id">

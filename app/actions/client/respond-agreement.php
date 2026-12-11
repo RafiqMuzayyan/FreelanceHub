@@ -26,7 +26,7 @@ if ($action === 'request_changes') {
     }
 
     request_agreement_changes($agreementId, $orderId, $noteInput);
-    header('Location: agreement-review.php?order_id=' . $orderId);
+    redirect('client/agreement-review.php?order_id=' . $orderId);
     exit;
 }
 

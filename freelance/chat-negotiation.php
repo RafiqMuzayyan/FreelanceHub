@@ -135,5 +135,5 @@ require_once BASE_PATH . '/app/includes/freelancer-layout-start.php';
             <?php endif; ?>
           </section>
         </div>
-<script src="../assets/js/chat-polling.js"></script>
+<script src="<?=e(app_url('assets/js/chat-polling.js'))?>"></script>
 <?php require_once BASE_PATH . '/app/includes/freelancer-layout-end.php'; ?>
