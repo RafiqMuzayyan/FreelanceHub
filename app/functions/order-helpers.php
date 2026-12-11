@@ -150,6 +150,12 @@ function get_freelancer_order_actions(array $order): array
             ];
 
         case 'preview_submitted':
+            return [
+                ['label' => 'Buka Detail', 'href' => "order-detail.php?order_id={$orderId}", 'class' => 'btn btn-outline btn-sm'],
+                ['label' => 'Lihat / Kirim Preview', 'href' => "submit-preview.php?order_id={$orderId}", 'class' => 'btn btn-outline btn-sm'],
+                ['label' => 'Kirim Hasil Final', 'href' => "submit-final-work.php?order_id={$orderId}", 'class' => 'btn btn-primary btn-sm'],
+            ];
+
         case 'awaiting_final_payment':
         case 'final_verification':
             return [
@@ -163,4 +169,27 @@ function get_freelancer_order_actions(array $order): array
                 ['label' => 'Chat Order', 'href' => "chat-negotiation.php?order_id={$orderId}", 'class' => 'btn btn-outline btn-sm'],
             ];
     }
+}
+
+/**
+ * Mengembalikan indeks tahap progres (1..7) untuk menandai timeline di client/order-progress.php.
+ */
+function get_order_progress_step(string $status): int
+{
+    $steps = [
+        'negotiation' => 0,
+        'waiting_agreement' => 0,
+        'awaiting_dp_payment' => 1,
+        'dp_verification' => 1,
+        'in_progress' => 3,
+        'overdue' => 3,
+        'revision_requested' => 3,
+        'preview_submitted' => 4,
+        'awaiting_final_payment' => 5,
+        'final_verification' => 5,
+        'awaiting_client_approval' => 6,
+        'completed' => 7,
+    ];
+
+    return $steps[$status] ?? 0;
 }
