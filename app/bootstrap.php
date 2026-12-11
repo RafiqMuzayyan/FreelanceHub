@@ -35,3 +35,9 @@ require_once BASE_PATH . '/app/functions/helpers.php';
 
 // Memuat koneksi database
 require_once BASE_PATH . '/app/config/database.php';
+
+// Memuat fungsi autentikasi
+require_once BASE_PATH . '/app/functions/auth.php';
+
+// Periksa batas waktu tidak aktif (30 menit)
+check_session_timeout();

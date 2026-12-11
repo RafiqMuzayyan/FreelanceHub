@@ -1,0 +1,77 @@
+/* FreelanceHub Design Tokens */
+:root {
+  /* Color Palette (Official) */
+  --color-bg: #F9F8F6;
+  --color-secondary: #EFE9E3;
+  --color-border: #D9CFC7;
+  --color-accent: #C9B59C;
+  --color-primary: #4F5A46;
+  --color-primary-hover: #3F4937;
+  --color-primary-tint: #EEF1EB;
+  --color-text: #292724;
+  --color-muted: #7D776F;
+  --color-surface: #FFFFFF;
+
+  /* Semantic Status Colors */
+  --color-success: #52765B;
+  --color-success-bg: #ECF2ED;
+  --color-success-border: #C5D8C9;
+
+  --color-warning: #B98745;
+  --color-warning-bg: #F8F1E5;
+  --color-warning-border: #E5D1B3;
+
+  --color-danger: #B85B50;
+  --color-danger-bg: #F8ECEA;
+  --color-danger-border: #E5C2BE;
+
+  --color-neutral-bg: #F3EFEA;
+  --color-neutral-border: #DDD5CD;
+
+  /* Typography */
+  --font-sans: 'Manrope', Arial, sans-serif;
+  --font-size-xs: 0.75rem;     /* 12px */
+  --font-size-sm: 0.875rem;    /* 14px */
+  --font-size-base: 1rem;      /* 16px */
+  --font-size-lg: 1.125rem;    /* 18px */
+  --font-size-xl: 1.25rem;     /* 20px */
+  --font-size-2xl: 1.5rem;     /* 24px */
+  --font-size-3xl: 2rem;       /* 32px */
+  --font-size-4xl: 2.375rem;   /* 38px */
+
+  /* Spacing Scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* Layout & Dimensions */
+  --container-max: 1272px;
+  --navbar-height: 76px;
+  --sidebar-width: 264px;
+  --touch-target: 44px;
+
+  /* Radius */
+  --radius-sm: 8px;
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-pill: 9999px;
+
+  /* Shadows (Minimal, zero gradient) */
+  --shadow-xs: 0 1px 2px rgba(41, 39, 36, 0.04);
+  --shadow-sm: 0 2px 8px rgba(41, 39, 36, 0.05);
+  --shadow-md: 0 8px 24px rgba(41, 39, 36, 0.08);
+
+  /* Z-index */
+  --z-sticky: 20;
+  --z-dropdown: 40;
+  --z-drawer: 60;
+  --z-modal: 80;
+  --z-toast: 100;
+}

@@ -1,0 +1,96 @@
+/* FreelanceHub Typography */
+h1, .h1 {
+  font-size: var(--font-size-3xl);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+}
+
+h2, .h2 {
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+  color: var(--color-text);
+}
+
+h3, .h3 {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--color-text);
+}
+
+h4, .h4 {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-text);
+}
+
+h5, .h5 {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--color-text);
+}
+
+.eyebrow {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+
+.lead {
+  font-size: var(--font-size-lg);
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+.body-sm {
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+.caption {
+  font-size: var(--font-size-xs);
+  line-height: 1.45;
+  color: var(--color-muted);
+}
+
+.price-text {
+  font-weight: 700;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-number {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.prose p + p {
+  margin-top: var(--space-4);
+}
+
+.prose h2, .prose h3 {
+  margin-top: var(--space-8);
+  margin-bottom: var(--space-3);
+}
+
+.prose ul, .prose ol {
+  margin-top: var(--space-3);
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.prose ul { list-style: disc; }
+.prose ol { list-style: decimal; }
