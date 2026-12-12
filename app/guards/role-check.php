@@ -57,6 +57,7 @@ function require_role(string $requiredRole): void
     $stmt->close();
 
     if (!$isFreelancer) {
-        abort_forbidden();
+        set_flash('info', 'Anda belum mengaktifkan Mode Freelancer. Lengkapi profil Freelancer terlebih dahulu untuk melanjutkan.');
+        redirect('freelance/profile-management.php');
     }
 }
