@@ -586,18 +586,21 @@ require_once BASE_PATH . '/app/includes/admin-layout-start.php';
           <a
             href="<?= e($buildTabUrl(['tab' => 'disputes', 'status' => 'all', 'page' => 1])) ?>"
             class="tab-btn<?= $activeTab === 'disputes' ? ' is-active' : '' ?>"
+            style="display:inline-flex; align-items:center; justify-content:center;"
           >
             Sengketa (<?= $summaryCounts['active_disputes'] ?> Aktif)
           </a>
           <a
             href="<?= e($buildTabUrl(['tab' => 'cancellations', 'status' => 'pending', 'page' => 1])) ?>"
             class="tab-btn<?= $activeTab === 'cancellations' ? ' is-active' : '' ?>"
+            style="display:inline-flex; align-items:center; justify-content:center;"
           >
             Peninjauan Pembatalan (<?= $summaryCounts['pending_cancellations'] ?> Pending)
           </a>
           <a
             href="<?= e($buildTabUrl(['tab' => 'refunds', 'status' => 'all', 'page' => 1])) ?>"
             class="tab-btn<?= $activeTab === 'refunds' ? ' is-active' : '' ?>"
+            style="display:inline-flex; align-items:center; justify-content:center;"
           >
             Antrean Refund (<?= $summaryCounts['pending_refunds'] ?> Pending)
           </a>
