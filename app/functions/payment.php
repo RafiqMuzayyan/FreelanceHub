@@ -992,3 +992,32 @@ function reject_payment_proof(int $proofId, int $adminId, string $rejectionReaso
         throw $e;
     }
 }
+
+/**
+ * Menghitung ringkasan jumlah transaksi pembayaran untuk KPI panel verifikasi Admin.
+ */
+function get_admin_payment_summary_counts(): array
+{
+    $stmt = db()->prepare(
+        "SELECT
+            COUNT(*) AS total,
+            COALESCE(SUM(CASE WHEN status = 'pending_verification' THEN 1 ELSE 0 END), 0) AS pending_verification,
+            COALESCE(SUM(CASE WHEN status = 'verified' THEN 1 ELSE 0 END), 0) AS verified,
+            COALESCE(SUM(CASE WHEN status = 'awaiting_payment' THEN 1 ELSE 0 END), 0) AS awaiting_payment,
+            COALESCE(SUM(CASE WHEN refund_status = 'pending' THEN 1 ELSE 0 END), 0) AS refund_pending
+         FROM payments"
+    );
+    $stmt->execute();
+
+    $row = $stmt->get_result()->fetch_assoc() ?: [];
+    $stmt->close();
+
+    return [
+        'total' => (int) ($row['total'] ?? 0),
+        'pending_verification' => (int) ($row['pending_verification'] ?? 0),
+        'verified' => (int) ($row['verified'] ?? 0),
+        'awaiting_payment' => (int) ($row['awaiting_payment'] ?? 0),
+        'refund_pending' => (int) ($row['refund_pending'] ?? 0),
+    ];
+}
+
