@@ -17,45 +17,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $errors = get_flash('errors', []);
 $old = get_flash('old', []);
 $flashError = get_flash('error');
+require_once BASE_PATH . '/app/includes/header.php';
 ?>
-?>
-<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Daftar Akun — <?= e(APP_NAME) ?></title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="<?= e(app_url('assets/css/tokens.css')) ?>">
-  <link rel="stylesheet" href="<?= e(app_url('assets/css/reset.css')) ?>">
-  <link rel="stylesheet" href="<?= e(app_url('assets/css/base.css')) ?>">
-  <link rel="stylesheet" href="<?= e(app_url('assets/css/typography.css')) ?>">
-  <link rel="stylesheet" href="<?= e(app_url('assets/css/layout.css')) ?>">
-  <link rel="stylesheet" href="<?= e(app_url('assets/css/components.css')) ?>">
-  <link rel="stylesheet" href="<?= e(app_url('assets/css/public.css')) ?>">
-  <link rel="stylesheet" href="<?= e(app_url('assets/css/dashboard.css')) ?>">
-  <link rel="stylesheet" href="<?= e(app_url('assets/css/forms.css')) ?>">
-  <link rel="stylesheet" href="<?= e(app_url('assets/css/responsive.css')) ?>">
-</head>
-<body>
-  <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
-  <header class="site-header">
-    <div class="container site-header__inner">
-      <a href="<?= e(app_url('index.php')) ?>" class="brand">
-        <span class="brand__mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>
-        <span>FreelanceHub</span>
-      </a>
-      <div class="header-actions">
-        <a href="<?= e(app_url('auth/login.php')) ?>" class="btn btn-outline btn-sm">Masuk</a>
-        <a href="<?= e(app_url('auth/register.php')) ?>" class="btn btn-primary btn-sm">Daftar</a>
-      </div>
-      <button type="button" class="mobile-menu-btn" data-drawer-toggle="public-mobile-nav" aria-label="Buka menu navigasi">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-      </button>
-    </div>
-  </header>
 
   <main id="main-content">
     <section class="auth-shell">
