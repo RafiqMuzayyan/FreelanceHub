@@ -57,4 +57,9 @@ if (($user['status'] ?? '') !== 'active') {
 // Simpan session login dan arahkan ke halaman utama
 login_user($user);
 set_flash('success', 'Selamat datang kembali, ' . $user['full_name'] . '!');
+
+if (($user['account_type'] ?? '') === 'admin') {
+    redirect('admin/dashboard.php');
+}
+
 redirect('client/dashboard.php');

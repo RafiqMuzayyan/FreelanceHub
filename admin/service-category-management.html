@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manajemen Jasa &amp; Kategori — FreelanceHub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/reset.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/typography.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/public.css">
+  <link rel="stylesheet" href="../../assets/css/dashboard.css">
+  <link rel="stylesheet" href="../../assets/css/forms.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
+  <div class="drawer-backdrop" data-drawer-backdrop></div>
+  <div class="app-shell">
+    <aside id="workspace-sidebar" class="app-sidebar" data-drawer aria-label="Navigasi sidebar Admin Khusus (Terpisah)">
+      <div class="between">
+        <a href="../public/landing.html" class="brand">
+          <span class="brand__mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>
+          <span>FreelanceHub</span>
+        </a>
+        <button type="button" class="mobile-menu-btn" data-drawer-close aria-label="Tutup menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="sidebar-role-tag">
+        <span>Admin Khusus (Terpisah)</span>
+        <span class="badge badge-accent">Statis</span>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="dashboard.html" class="sidebar-link">
+          <span class="sidebar-link__left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span></span>
+        </a>
+        <a href="user-management.html" class="sidebar-link">
+          <span class="sidebar-link__left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Manajemen Pengguna</span></span>
+        </a>
+        <a href="service-category-management.html" class="sidebar-link is-active">
+          <span class="sidebar-link__left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg><span>Manajemen Jasa & Kategori</span></span>
+        </a>
+        <a href="dp-verification.html" class="sidebar-link">
+          <span class="sidebar-link__left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg><span>Verifikasi Pembayaran DP</span></span>
+        </a>
+        <a href="final-payment-verification.html" class="sidebar-link">
+          <span class="sidebar-link__left"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Verifikasi Pembayaran Akhir</span></span>
+        </a>
+        <a href="dispute-management.html" class="sidebar-link">
+          <span class="sidebar-link__left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Manajemen Dispute</span></span>
+        </a>
+        <a href="payout-management.html" class="sidebar-link">
+          <span class="sidebar-link__left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg><span>Manajemen Payout</span></span>
+        </a>
+        <a href="platform-transaction-report.html" class="sidebar-link">
+          <span class="sidebar-link__left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Laporan Transaksi</span></span>
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="../public/explore-services.html" class="btn btn-outline btn-sm btn-block">Jelajahi Jasa Publik</a>
+        <a href="../public/login.html" class="btn btn-ghost btn-sm btn-block">Halaman Login (Mockup)</a>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="app-topbar">
+        <div class="app-topbar__left">
+          <button type="button" class="mobile-menu-btn" data-drawer-toggle="workspace-sidebar" aria-label="Buka menu sidebar">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div>
+            <p class="caption">Admin Khusus (Terpisah) &rsaquo; Jasa &amp; Kategori</p>
+            <strong class="body-sm">Manajemen Jasa &amp; Kategori</strong>
+          </div>
+        </div>
+        <div class="app-topbar__right">
+          <span class="demo-pill">Preview UI / Data Dummy</span>
+          <div class="dropdown">
+          <button type="button" class="icon-btn" data-dropdown-toggle="notif-dropdown" aria-expanded="false" aria-label="Notifikasi">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="icon-badge">2</span>
+          </button>
+          <div id="notif-dropdown" class="dropdown-menu dropdown-menu--wide is-hidden" data-dropdown-menu>
+            <div class="between mb-2">
+              <strong class="body-sm">Notifikasi (Dummy Statis)</strong>
+              <div class="segmented">
+                <button type="button" class="segmented-btn is-active" data-tab-group="notif-dd" data-tab-target="notif-dd-list">Daftar</button>
+                <button type="button" class="segmented-btn" data-tab-group="notif-dd" data-tab-target="notif-dd-empty">Kosong</button>
+              </div>
+            </div>
+            <div id="notif-dd-list" data-tab-panel-group="notif-dd" class="notif-list">
+              <div class="notif-item notif-item--unread">
+            <div class="between"><strong class="body-sm">Antrean Verifikasi DP</strong><span class="badge">Baru</span></div>
+            <p class="caption">2 bukti transfer DP menunggu tinjauan verifikasi (batas 1 × 24 jam).</p>
+          </div>
+          <div class="notif-item notif-item--unread">
+            <div class="between"><strong class="body-sm">Dispute Aktif Baru</strong><span class="badge">Baru</span></div>
+            <p class="caption">Order #FH-2039 diajukan Dispute terkait kesesuaian scope Agreement.</p>
+          </div>
+          <div class="notif-item">
+            <div class="between"><strong class="body-sm">Antrean Payout Pending</strong><span class="badge">Contoh</span></div>
+            <p class="caption">3 pesanan Completed menunggu peninjauan antrean payout simulasi.</p>
+          </div>
+            </div>
+            <div id="notif-dd-empty" data-tab-panel-group="notif-dd" class="empty-state is-hidden" style="padding:20px;">
+              <p class="body-sm text-muted">Contoh empty state: belum ada notifikasi baru.</p>
+            </div>
+            <p class="caption mt-2">Notifikasi ini hanya panel visual statis (tanpa mark read atau event real-time).</p>
+          </div>
+        </div>
+          <div class="dropdown">
+            <button type="button" class="btn btn-outline btn-sm" data-dropdown-toggle="role-switcher-menu" aria-expanded="false">
+              <span class="avatar avatar-sm"><img src="../../assets/images/avatars/admin.svg" alt="Admin FreelanceHub"></span>
+              <span class="truncate" style="max-width:110px;">Admin FreelanceHub</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div id="role-switcher-menu" class="dropdown-menu is-hidden" data-dropdown-menu>
+              <div class="dropdown-item text-muted">Akun Admin Khusus (Terpisah dari Akun Reguler)</div>
+            <hr class="divider" style="margin:6px 0;">
+            <a href="../public/landing.html" class="dropdown-item">Halaman Publik</a>
+            <a href="../client/dashboard.html" class="dropdown-item">Preview Client Workspace</a>
+            <a href="../freelancer/dashboard.html" class="dropdown-item">Preview Freelancer Workspace</a>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main id="main-content" class="app-content">
+        <div class="between mb-6">
+          <div>
+            <h1 class="h2">Manajemen Jasa &amp; Kategori</h1>
+            <p class="body-sm text-muted">Kelola kategori layanan dan moderasi daftar jasa Freelancer (tampilan desain statis).</p>
+          </div>
+          <button type="button" class="btn btn-primary" data-modal-open="cat-modal">Tambah / Edit Kategori (Mockup)</button>
+        </div>
+
+        <div class="grid grid-4 mb-6">
+          <div class="card card-compact between"><div><strong class="body-sm">Desain Grafis &amp; Logo</strong><p class="caption">128 jasa</p></div><button type="button" class="btn btn-outline btn-sm" data-modal-open="cat-modal">Edit</button></div>
+          <div class="card card-compact between"><div><strong class="body-sm">Web &amp; UI/UX Design</strong><p class="caption">94 jasa</p></div><button type="button" class="btn btn-outline btn-sm" data-modal-open="cat-modal">Edit</button></div>
+          <div class="card card-compact between"><div><strong class="body-sm">Penulisan &amp; SEO</strong><p class="caption">86 jasa</p></div><button type="button" class="btn btn-outline btn-sm" data-modal-open="cat-modal">Edit</button></div>
+          <div class="card card-compact between"><div><strong class="body-sm">Video &amp; Animasi</strong><p class="caption">62 jasa</p></div><button type="button" class="btn btn-outline btn-sm" data-modal-open="cat-modal">Edit</button></div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Jasa</th><th>Freelancer</th><th>Kategori</th><th>Harga Mulai</th><th>Status Moderasi</th><th>Aksi</th></tr></thead>
+            <tbody>
+              <tr>
+                <td data-label="Jasa"><strong>Desain logo profesional</strong></td>
+                <td data-label="Freelancer"><a href="../public/freelancer-profile.html" class="text-primary">Nadia Aulia</a></td>
+                <td data-label="Kategori">Desain Grafis</td>
+                <td data-label="Harga"><span class="price-text">Rp150.000</span></td>
+                <td data-label="Status"><span class="badge badge-success">Aktif</span></td>
+                <td data-label="Aksi"><div class="cluster-sm"><a href="../public/service-detail.html" class="btn btn-outline btn-sm">Detail</a><button type="button" class="btn btn-danger-outline btn-sm" data-modal-open="mod-svc-modal">Nonaktifkan</button></div></td>
+              </tr>
+              <tr>
+                <td data-label="Jasa"><strong>Landing page bisnis</strong></td>
+                <td data-label="Freelancer">Dimas Pratama</td>
+                <td data-label="Kategori">Web &amp; UI/UX</td>
+                <td data-label="Harga"><span class="price-text">Rp750.000</span></td>
+                <td data-label="Status"><span class="badge badge-success">Aktif</span></td>
+                <td data-label="Aksi"><div class="cluster-sm"><a href="../public/service-detail.html" class="btn btn-outline btn-sm">Detail</a><button type="button" class="btn btn-danger-outline btn-sm" data-modal-open="mod-svc-modal">Nonaktifkan</button></div></td>
+              </tr>
+              <tr>
+                <td data-label="Jasa"><strong>Contoh Jasa Moderasi</strong></td>
+                <td data-label="Freelancer">Farhan Rizki</td>
+                <td data-label="Kategori">Video &amp; Animasi</td>
+                <td data-label="Harga"><span class="price-text">Rp350.000</span></td>
+                <td data-label="Status"><span class="badge badge-warning">Perlu Tinjauan</span></td>
+                <td data-label="Aksi"><button type="button" class="btn btn-danger-outline btn-sm" data-modal-open="mod-svc-modal">Hapus / Nonaktifkan</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div id="cat-modal" class="modal-backdrop is-hidden" aria-hidden="true">
+          <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cat-m-title">
+            <div class="modal-header"><h2 id="cat-m-title" class="h4">Form Kategori (Mockup)</h2><button type="button" class="icon-btn" data-modal-close aria-label="Tutup"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+            <div class="form-field"><label for="cat-n" class="form-label">Nama Kategori</label><input id="cat-n" type="text" class="input" value="Desain Grafis &amp; Logo"></div>
+            <div class="modal-footer"><button type="button" class="btn btn-outline" data-modal-close>Batal</button><button type="button" class="btn btn-primary" data-modal-close data-preview-toast="Form kategori hanya tampilan statis.">Simpan (Preview UI)</button></div>
+          </div>
+        </div>
+
+        <div id="mod-svc-modal" class="modal-backdrop is-hidden" aria-hidden="true">
+          <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ms-m-title">
+            <div class="modal-header"><h2 id="ms-m-title" class="h4">Konfirmasi Nonaktifkan / Hapus Jasa (Mockup)</h2><button type="button" class="icon-btn" data-modal-close aria-label="Tutup"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+            <p class="body-sm text-muted">Modal konfirmasi moderasi jasa. Tidak ada perubahan data pada tahap frontend-only ini.</p>
+            <div class="modal-footer"><button type="button" class="btn btn-outline" data-modal-close>Batal</button><button type="button" class="btn btn-danger" data-modal-close data-preview-toast="Moderasi jasa hanya mockup visual.">Konfirmasi (Preview UI)</button></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <nav class="mobile-bottom-nav" aria-label="Navigasi cepat mobile">
+    <a href="dashboard.html" class="mobile-bottom-nav__item">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span>
+      </a>
+      <a href="dp-verification.html" class="mobile-bottom-nav__item">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg><span>DP</span>
+      </a>
+      <a href="dispute-management.html" class="mobile-bottom-nav__item">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Dispute</span>
+      </a>
+      <a href="payout-management.html" class="mobile-bottom-nav__item">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg><span>Payout</span>
+      </a>
+  </nav>
+
+  <div id="ui-preview-toast" class="toast-container is-hidden" role="status" aria-live="polite">
+    <div class="toast">
+      <span id="ui-preview-toast-msg">Contoh tampilan notifikasi: mode preview UI statis.</span>
+      <button type="button" class="btn btn-sm btn-ghost" style="color:#FFFFFF;min-height:30px;" data-close-toast aria-label="Tutup notifikasi">Tutup</button>
+    </div>
+  </div>
+  <script src="../../assets/js/ui.js"></script>
+</body>
+</html>

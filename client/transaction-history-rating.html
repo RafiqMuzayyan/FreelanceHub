@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Riwayat Transaksi &amp; Rating — FreelanceHub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/reset.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/typography.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/public.css">
+  <link rel="stylesheet" href="../../assets/css/dashboard.css">
+  <link rel="stylesheet" href="../../assets/css/forms.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
+  <div class="drawer-backdrop" data-drawer-backdrop></div>
+  <div class="app-shell">
+    <aside id="workspace-sidebar" class="app-sidebar" data-drawer aria-label="Navigasi sidebar Client Workspace">
+      <div class="between">
+        <a href="../public/landing.html" class="brand">
+          <span class="brand__mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>
+          <span>FreelanceHub</span>
+        </a>
+        <button type="button" class="mobile-menu-btn" data-drawer-close aria-label="Tutup menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="sidebar-role-tag">
+        <span>Client Workspace</span>
+        <span class="badge badge-accent">Statis</span>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="dashboard.html" class="sidebar-link">
+          <span class="sidebar-link__left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span></span>
+        </a>
+        <a href="my-orders.html" class="sidebar-link">
+          <span class="sidebar-link__left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>Pesanan Saya</span></span>
+        </a>
+        <a href="transaction-history-rating.html" class="sidebar-link is-active">
+          <span class="sidebar-link__left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg><span>Riwayat Transaksi</span></span>
+        </a>
+        <a href="profile.html" class="sidebar-link">
+          <span class="sidebar-link__left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profil Saya</span></span>
+        </a>
+        <a href="../public/faq.html" class="sidebar-link">
+          <span class="sidebar-link__left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>Bantuan / FAQ</span></span>
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="../public/explore-services.html" class="btn btn-outline btn-sm btn-block">Jelajahi Jasa Publik</a>
+        <a href="../public/login.html" class="btn btn-ghost btn-sm btn-block">Halaman Login (Mockup)</a>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="app-topbar">
+        <div class="app-topbar__left">
+          <button type="button" class="mobile-menu-btn" data-drawer-toggle="workspace-sidebar" aria-label="Buka menu sidebar">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div>
+            <p class="caption">Client Workspace &rsaquo; Riwayat Transaksi</p>
+            <strong class="body-sm">Riwayat Transaksi &amp; Rating</strong>
+          </div>
+        </div>
+        <div class="app-topbar__right">
+          <span class="demo-pill">Preview UI / Data Dummy</span>
+          <div class="dropdown">
+          <button type="button" class="icon-btn" data-dropdown-toggle="notif-dropdown" aria-expanded="false" aria-label="Notifikasi">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="icon-badge">2</span>
+          </button>
+          <div id="notif-dropdown" class="dropdown-menu dropdown-menu--wide is-hidden" data-dropdown-menu>
+            <div class="between mb-2">
+              <strong class="body-sm">Notifikasi (Dummy Statis)</strong>
+              <div class="segmented">
+                <button type="button" class="segmented-btn is-active" data-tab-group="notif-dd" data-tab-target="notif-dd-list">Daftar</button>
+                <button type="button" class="segmented-btn" data-tab-group="notif-dd" data-tab-target="notif-dd-empty">Kosong</button>
+              </div>
+            </div>
+            <div id="notif-dd-list" data-tab-panel-group="notif-dd" class="notif-list">
+              <div class="notif-item notif-item--unread">
+            <div class="between"><strong class="body-sm">Agreement Menunggu Respons</strong><span class="badge">Baru</span></div>
+            <p class="caption">Dimas Pratama mengirim Agreement untuk Order #FH-2041 (batas respons 3 × 24 jam).</p>
+          </div>
+          <div class="notif-item notif-item--unread">
+            <div class="between"><strong class="body-sm">Preview Pekerjaan Dikirim</strong><span class="badge">Baru</span></div>
+            <p class="caption">Nadia Aulia mengunggah preview untuk Order #FH-2038. Silakan tinjau.</p>
+          </div>
+          <div class="notif-item">
+            <div class="between"><strong class="body-sm">Pembayaran Akhir Verified</strong><span class="badge">Contoh</span></div>
+            <p class="caption">Pelunasan Order #FH-2031 telah diverifikasi Admin. File final siap diakses.</p>
+          </div>
+            </div>
+            <div id="notif-dd-empty" data-tab-panel-group="notif-dd" class="empty-state is-hidden" style="padding:20px;">
+              <p class="body-sm text-muted">Contoh empty state: belum ada notifikasi baru.</p>
+            </div>
+            <p class="caption mt-2">Notifikasi ini hanya panel visual statis (tanpa mark read atau event real-time).</p>
+          </div>
+        </div>
+          <div class="dropdown">
+            <button type="button" class="btn btn-outline btn-sm" data-dropdown-toggle="role-switcher-menu" aria-expanded="false">
+              <span class="avatar avatar-sm"><img src="../../assets/images/avatars/rafiq.svg" alt="Rafiq Nababan"></span>
+              <span class="truncate" style="max-width:110px;">Rafiq Nababan</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div id="role-switcher-menu" class="dropdown-menu is-hidden" data-dropdown-menu>
+              <a href="dashboard.html" class="dropdown-item"><strong>Mode Client</strong> (Aktif)</a>
+            <a href="../freelancer/dashboard.html" class="dropdown-item">Beralih ke Mode Freelancer</a>
+            <hr class="divider" style="margin:6px 0;">
+            <a href="../public/landing.html" class="dropdown-item">Kembali ke Halaman Publik</a>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main id="main-content" class="app-content">
+        <div class="between mb-6">
+          <div>
+            <h1 class="h2">Riwayat Transaksi &amp; Rating</h1>
+            <p class="body-sm text-muted">Daftar pembayaran DP, pelunasan, refund simulasi, serta pemberian rating satu arah untuk pesanan Completed.</p>
+          </div>
+          <a href="my-orders.html" class="btn btn-outline btn-sm">Kembali ke Pesanan Saya</a>
+        </div>
+
+        <div class="table-wrap mb-6">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Jenis Pembayaran</th>
+                <th>Nominal</th>
+                <th>Status Pembayaran</th>
+                <th>Status Order</th>
+                <th>Keterangan</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="Order"><strong>#FH-2031</strong></td>
+                <td data-label="Jenis">DP + Pelunasan</td>
+                <td data-label="Nominal"><span class="price-text">Rp500.000</span></td>
+                <td data-label="Status Bayar"><span class="badge badge-success">Verified</span></td>
+                <td data-label="Status Order"><span class="badge badge-success">Completed</span></td>
+                <td data-label="Keterangan">Aisyah Putri — Artikel SEO</td>
+              </tr>
+              <tr>
+                <td data-label="Order"><strong>#FH-2041</strong></td>
+                <td data-label="Jenis">DP (40%)</td>
+                <td data-label="Nominal"><span class="price-text">Rp200.000</span></td>
+                <td data-label="Status Bayar"><span class="badge badge-warning">Pending Verification</span></td>
+                <td data-label="Status Order"><span class="badge badge-warning">Pending DP Verification</span></td>
+                <td data-label="Keterangan">Nadia Aulia — Desain Logo</td>
+              </tr>
+              <tr>
+                <td data-label="Order"><strong>#FH-2034</strong></td>
+                <td data-label="Jenis">Refund DP 100%</td>
+                <td data-label="Nominal"><span class="price-text">Rp150.000</span></td>
+                <td data-label="Status Bayar"><span class="badge badge-success">Refunded</span></td>
+                <td data-label="Status Order"><span class="badge badge-danger">Cancelled</span></td>
+                <td data-label="Keterangan">Simulasi refund keputusan Admin</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card stack-md">
+          <div class="between">
+            <div>
+              <h2 class="h4">Rating Satu Arah kepada Freelancer (#FH-2031)</h2>
+              <p class="caption">Rating hanya tersedia setelah order Completed, satu kali per pesanan, dan hanya dari Client kepada Freelancer.</p>
+            </div>
+            <div class="segmented">
+              <button type="button" class="segmented-btn is-active" data-tab-group="cli14-rat" data-tab-target="cli14-form">Form Rating (Completed)</button>
+              <button type="button" class="segmented-btn" data-tab-group="cli14-rat" data-tab-target="cli14-done">Sudah Dinilai</button>
+            </div>
+          </div>
+
+          <div id="cli14-form" data-tab-panel-group="cli14-rat">
+            <form class="stack-md" data-mockup-form>
+              <div class="form-field">
+                <label for="rat-stars" class="form-label">Pilih Bintang (1–5) <span class="form-required">*</span></label>
+                <select id="rat-stars" class="select" style="max-width:260px;">
+                  <option selected>5 Bintang — Sangat Memuaskan</option>
+                  <option>4 Bintang — Baik</option>
+                  <option>3 Bintang — Cukup</option>
+                  <option>2 Bintang — Kurang</option>
+                  <option>1 Bintang — Tidak Memuaskan</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="rat-rev" class="form-label">Ulasan Teks Opsional</label>
+                <textarea id="rat-rev" class="textarea" placeholder="Tulis pengalaman kerja sama Anda dengan Aisyah Putri..."></textarea>
+              </div>
+              <button type="button" class="btn btn-primary" data-preview-toast="Contoh tombol Kirim Rating (tidak menyimpan ulasan).">Kirim Rating (Preview UI)</button>
+            </form>
+          </div>
+
+          <div id="cli14-done" data-tab-panel-group="cli14-rat" class="card-muted stack-xs is-hidden">
+            <div class="between"><strong>Rating Terkirim untuk Aisyah Putri (#FH-2031)</strong><span class="rating-stars"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span></div>
+            <p class="body-sm text-muted">"Artikel sangat rapi, riset keyword mendalam, dan sesuai Agreement."</p>
+            <p class="caption">Satu pesanan hanya memiliki satu rating Client (tidak dapat mengirim ulang).</p>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <nav class="mobile-bottom-nav" aria-label="Navigasi cepat mobile">
+    <a href="dashboard.html" class="mobile-bottom-nav__item">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span>
+      </a>
+      <a href="my-orders.html" class="mobile-bottom-nav__item">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>Pesanan</span>
+      </a>
+      <a href="transaction-history-rating.html" class="mobile-bottom-nav__item is-active">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg><span>Transaksi</span>
+      </a>
+      <a href="profile.html" class="mobile-bottom-nav__item">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profil</span>
+      </a>
+  </nav>
+
+  <div id="ui-preview-toast" class="toast-container is-hidden" role="status" aria-live="polite">
+    <div class="toast">
+      <span id="ui-preview-toast-msg">Contoh tampilan notifikasi: mode preview UI statis.</span>
+      <button type="button" class="btn btn-sm btn-ghost" style="color:#FFFFFF;min-height:30px;" data-close-toast aria-label="Tutup notifikasi">Tutup</button>
+    </div>
+  </div>
+  <script src="../../assets/js/ui.js"></script>
+</body>
+</html>
