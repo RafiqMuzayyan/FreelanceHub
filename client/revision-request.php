@@ -8,10 +8,8 @@ require_once BASE_PATH . '/app/functions/order-helpers.php';
 require_once BASE_PATH . '/app/functions/agreements.php';
 require_once BASE_PATH . '/app/functions/order-updates.php';
 require_once BASE_PATH . '/app/functions/revisions.php';
-
-if (!is_logged_in()) {
-    redirect('dev-login.php');
-}
+require_once BASE_PATH . '/app/guards/role-check.php';
+require_role('client');
 
 $orderId = filter_input(INPUT_GET, 'order_id', FILTER_VALIDATE_INT);
 

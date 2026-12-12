@@ -26,4 +26,3 @@ $assetBase = $assetBase ?? app_url('assets');
   <link rel="stylesheet" href="<?= e($assetBase) ?>/css/responsive.css">
 </head>
 <body>
-  <a href="#main-content" class="skip-link">Lewati ke konten utama</a>

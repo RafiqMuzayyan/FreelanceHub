@@ -6,10 +6,8 @@ require_once __DIR__ . '/../app/bootstrap.php';
 require_once BASE_PATH . '/app/functions/orders.php';
 require_once BASE_PATH . '/app/functions/order-helpers.php';
 require_once BASE_PATH . '/app/functions/order-updates.php';
-
-if (!is_logged_in()) {
-    redirect('dev-login.php');
-}
+require_once BASE_PATH . '/app/guards/role-check.php';
+require_role('client');
 
 $orderId = filter_input(INPUT_GET, 'order_id', FILTER_VALIDATE_INT);
 

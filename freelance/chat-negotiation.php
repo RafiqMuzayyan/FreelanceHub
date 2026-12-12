@@ -6,11 +6,8 @@ require_once __DIR__ . '/../app/bootstrap.php';
 require_once BASE_PATH . '/app/functions/orders.php';
 require_once BASE_PATH . '/app/functions/messages.php';
 require_once BASE_PATH . '/app/functions/order-helpers.php';
-
-if (!is_logged_in()) {
-    http_response_code(401);
-    exit('Silakan login terlebih dahulu.');
-}
+require_once BASE_PATH . '/app/guards/role-check.php';
+require_role('freelancer');
 
 $orderId = filter_input(INPUT_GET, 'order_id', FILTER_VALIDATE_INT);
 

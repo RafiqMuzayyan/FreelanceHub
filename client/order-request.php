@@ -5,6 +5,9 @@ declare(strict_types=1);
 require_once __DIR__ . '/../app/bootstrap.php';
 require_once BASE_PATH . '/app/functions/services.php';
 
+require_once BASE_PATH . '/app/guards/role-check.php';
+require_role('client');
+
 // Ambil dan validasi ID layanan dari URL (?service_id=...)
 $serviceId = filter_input(INPUT_GET, 'service_id', FILTER_VALIDATE_INT);
 
