@@ -53,7 +53,7 @@ $topbarAvatarUrl = $currentUserId > 0
         </a>
       </nav>
       <div class="sidebar-footer">
-        <a href="../pages/explore-services.html" class="btn btn-outline btn-sm btn-block">Jelajahi Jasa Publik</a>
+        <a href="../pages/explore-services.php" class="btn btn-outline btn-sm btn-block">Jelajahi Jasa Publik</a>
         <?php require BASE_PATH . '/app/includes/logout-button.php'; ?>
       </div>
     </aside>
