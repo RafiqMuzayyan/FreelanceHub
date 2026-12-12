@@ -30,7 +30,7 @@ $topbarAvatarUrl = $currentUserId > 0
         <span class="badge badge-accent">Freelancer</span>
       </div>
       <nav class="sidebar-nav">
-        <a href="dashboard.html" class="sidebar-link<?= $activeFreelancerMenu === 'dashboard' ? ' is-active' : '' ?>">
+        <a href="dashboard.php" class="sidebar-link<?= $activeFreelancerMenu === 'dashboard' ? ' is-active' : '' ?>">
           <span class="sidebar-link__left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span></span>
         </a>
         <a href="my-services.html" class="sidebar-link<?= $activeFreelancerMenu === 'services' ? ' is-active' : '' ?>">
@@ -77,8 +77,8 @@ $topbarAvatarUrl = $currentUserId > 0
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
             <div id="role-switcher-menu" class="dropdown-menu is-hidden" data-dropdown-menu>
-              <a href="incoming-orders.php" class="dropdown-item"><strong>Mode Freelancer</strong> (Aktif)</a>
-              <a href="../client/my-orders.php" class="dropdown-item">Beralih ke Mode Client</a>
+              <a href="dashboard.php" class="dropdown-item"><strong>Mode Freelancer</strong> (Aktif)</a>
+              <a href="../client/dashboard.php" class="dropdown-item">Beralih ke Mode Client</a>
               <hr class="divider" style="margin:6px 0;">
               <a href="../pages/landing.html" class="dropdown-item">Kembali ke Halaman Publik</a>
             </div>

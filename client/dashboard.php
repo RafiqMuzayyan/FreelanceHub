@@ -25,7 +25,7 @@ require_once BASE_PATH . '/app/includes/client-layout-start.php';
             <h1 class="h2">Halo, <?= e($currentUser['full_name']) ?></h1>
             <p class="body-sm text-muted">Ringkasan pesanan, Agreement yang menunggu persetujuan, dan status pembayaran Anda.</p>
           </div>
-          <a href="../pages/explore-services.html" class="btn btn-primary">Jelajahi Jasa Baru</a>
+          <a href="../pages/explore-services.php" class="btn btn-primary">Jelajahi Jasa Baru</a>
         </div>
 
         <div class="grid grid-4 mb-6">

@@ -47,7 +47,7 @@ $topbarAvatarUrl = $currentUserId > 0
         </a>
       </nav>
       <div class="sidebar-footer">
-        <a href="../pages/explore-services.html" class="btn btn-outline btn-sm btn-block">Jelajahi Jasa Publik</a>
+        <a href="../pages/explore-services.php" class="btn btn-outline btn-sm btn-block">Jelajahi Jasa Publik</a>
         <?php require BASE_PATH . '/app/includes/logout-button.php'; ?>
       </div>
     </aside>
@@ -72,7 +72,7 @@ $topbarAvatarUrl = $currentUserId > 0
             </button>
             <div id="role-switcher-menu" class="dropdown-menu is-hidden" data-dropdown-menu>
               <a href="dashboard.php" class="dropdown-item"><strong>Mode Client</strong> (Aktif)</a>
-              <a href="../freelance/incoming-orders.php" class="dropdown-item">Beralih ke Mode Freelancer</a>
+              <a href="../freelance/dashboard.php" class="dropdown-item">Beralih ke Mode Freelancer</a>
               <hr class="divider" style="margin:6px 0;">
               <a href="../pages/landing.html" class="dropdown-item">Kembali ke Halaman Publik</a>
             </div>
