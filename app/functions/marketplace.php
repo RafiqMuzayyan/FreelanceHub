@@ -117,6 +117,13 @@ function search_public_services(array $filters = [], int $limit = 24): array
         $params[] = (float) $maxPriceRaw;
     }
 
+    $minRatingRaw = trim((string) ($filters['min_rating'] ?? ''));
+    if ($minRatingRaw !== '' && is_numeric($minRatingRaw) && (float) $minRatingRaw > 0) {
+        $where[] = 'COALESCE(r.avg_rating, 0) >= ?';
+        $types .= 'd';
+        $params[] = (float) $minRatingRaw;
+    }
+
     $sort = (string) ($filters['sort'] ?? 'newest');
     $orderBy = match ($sort) {
         'price_asc'   => 's.starting_price ASC, s.id DESC',
@@ -203,9 +210,31 @@ function search_public_freelancers(array $filters = [], int $limit = 24): array
         $where[] = 'fp.is_available = 1';
     }
 
+    $categoryId = (int) ($filters['category_id'] ?? 0);
+    if ($categoryId > 0) {
+        $where[] = "EXISTS (SELECT 1 FROM services s2 WHERE s2.freelancer_id = fp.user_id AND s2.category_id = ? AND s2.status = 'active')";
+        $types .= 'i';
+        $params[] = $categoryId;
+    }
+
+    $minRatingRaw = trim((string) ($filters['min_rating'] ?? ''));
+    if ($minRatingRaw !== '' && is_numeric($minRatingRaw) && (float) $minRatingRaw > 0) {
+        $where[] = 'COALESCE(r.avg_rating, 0) >= ?';
+        $types .= 'd';
+        $params[] = (float) $minRatingRaw;
+    }
+
+    $minProjects = (int) ($filters['min_projects'] ?? 0);
+    if ($minProjects > 0) {
+        $where[] = 'COALESCE(o.completed_orders, 0) >= ?';
+        $types .= 'i';
+        $params[] = $minProjects;
+    }
+
     $sort = (string) ($filters['sort'] ?? 'rating_desc');
     $orderBy = match ($sort) {
         'projects_desc'   => 'COALESCE(o.completed_orders, 0) DESC, COALESCE(r.avg_rating, 0) DESC, fp.created_at DESC',
+        'name_asc'        => 'u.full_name ASC, u.id ASC',
         'experience_desc' => 'fp.experience_years DESC, COALESCE(r.avg_rating, 0) DESC, fp.created_at DESC',
         'newest'          => 'fp.created_at DESC, u.id DESC',
         default           => 'COALESCE(r.avg_rating, 0) DESC, COALESCE(o.completed_orders, 0) DESC, fp.created_at DESC',

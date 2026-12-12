@@ -6,21 +6,26 @@ require_once __DIR__ . '/../app/bootstrap.php';
 require_once BASE_PATH . '/app/functions/marketplace.php';
 
 $q = trim((string) ($_GET['q'] ?? ''));
-$availableOnly = (($_GET['available_only'] ?? '') === '1');
+$categoryId = filter_input(INPUT_GET, 'category_id', FILTER_VALIDATE_INT) ?: 0;
+$minRating = trim((string) ($_GET['min_rating'] ?? ''));
+$minProjects = filter_input(INPUT_GET, 'min_projects', FILTER_VALIDATE_INT) ?: 0;
 $sort = trim((string) ($_GET['sort'] ?? 'rating_desc'));
 
-$allowedSorts = ['rating_desc', 'projects_desc', 'experience_desc', 'newest'];
+$allowedSorts = ['rating_desc', 'projects_desc', 'name_asc'];
 if (!in_array($sort, $allowedSorts, true)) {
     $sort = 'rating_desc';
 }
 
+$categories = get_active_categories();
 $freelancers = search_public_freelancers([
-    'q'              => $q,
-    'available_only' => $availableOnly,
-    'sort'           => $sort,
+    'q'            => $q,
+    'category_id'  => $categoryId,
+    'min_rating'   => $minRating,
+    'min_projects' => $minProjects,
+    'sort'         => $sort,
 ], 36);
 
-$hasActiveFilters = ($q !== '' || $availableOnly || $sort !== 'rating_desc');
+$hasActiveFilters = ($q !== '' || $categoryId > 0 || $minRating !== '' || $minProjects > 0 || $sort !== 'rating_desc');
 
 $pageTitle = 'Cari Freelancer — ' . APP_NAME;
 $activeNav = 'freelancers';
@@ -31,111 +36,144 @@ require BASE_PATH . '/app/includes/navbar.php';
   <main id="main-content">
     <section class="section-sm">
       <div class="container">
-        <div class="between mb-6" style="flex-wrap:wrap;gap:12px;">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="<?= e(app_url('index.php')) ?>">Beranda</a><span>/</span><span>Cari Freelancer</span>
+        </nav>
+
+        <div class="between mb-6">
           <div>
             <h1 class="h2">Cari Freelancer</h1>
-            <p class="body-sm text-muted">Temukan Freelancer berdasarkan nama, keahlian, headline, atau lokasi.</p>
+            <p class="body-sm text-muted">Temukan talenta berdasarkan bidang keahlian, rating, dan rekam jejak proyek selesai.</p>
           </div>
-          <span class="badge badge-accent"><?= count($freelancers) ?> Freelancer ditemukan</span>
         </div>
 
-        <form method="GET" action="" class="card mb-6">
-          <div class="form-grid">
-            <div class="form-field">
-              <label for="sf-q" class="form-label">Kata Kunci</label>
-              <div class="search-input-wrap">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                <input id="sf-q" name="q" type="search" class="input" placeholder="Nama, headline, bio, atau lokasi..." value="<?= e($q) ?>">
+        <form method="GET" action="" id="search-freelancers-form">
+          <div class="split-filters">
+            <aside class="card stack-md" aria-label="Filter talenta">
+              <div class="between">
+                <h2 class="h5">Filter Talenta</h2>
+                <?php if ($hasActiveFilters): ?>
+                  <a href="<?= e(app_url('pages/search-freelancers.php')) ?>" class="btn btn-ghost btn-sm">Reset</a>
+                <?php endif; ?>
               </div>
-            </div>
 
-            <div class="form-field">
-              <label for="sf-sort" class="form-label">Urutkan</label>
-              <select id="sf-sort" name="sort" class="select">
-                <option value="rating_desc"<?= $sort === 'rating_desc' ? ' selected' : '' ?>>Rating Tertinggi</option>
-                <option value="projects_desc"<?= $sort === 'projects_desc' ? ' selected' : '' ?>>Proyek Selesai Terbanyak</option>
-                <option value="experience_desc"<?= $sort === 'experience_desc' ? ' selected' : '' ?>>Pengalaman Terlama</option>
-                <option value="newest"<?= $sort === 'newest' ? ' selected' : '' ?>>Terbaru Bergabung</option>
-              </select>
-            </div>
+              <div class="form-field">
+                <label for="fr-kw" class="form-label">Nama / Keahlian</label>
+                <input id="fr-kw" name="q" type="text" class="input" placeholder="Contoh: Logo, UI Design, SEO" value="<?= e($q) ?>">
+              </div>
 
-            <div class="form-field form-field--full">
-              <label class="check-row">
-                <input type="checkbox" name="available_only" value="1"<?= $availableOnly ? ' checked' : '' ?>>
-                <span>Hanya tampilkan Freelancer yang sedang tersedia menerima pesanan</span>
-              </label>
-            </div>
+              <div class="form-field">
+                <label for="fr-skill" class="form-label">Bidang Keahlian</label>
+                <select id="fr-skill" name="category_id" class="select">
+                  <option value="">Semua Bidang</option>
+                  <?php foreach ($categories as $cat): ?>
+                    <option value="<?= (int) $cat['id'] ?>"<?= $categoryId === (int) $cat['id'] ? ' selected' : '' ?>>
+                      <?= e($cat['name']) ?>
+                    </option>
+                  <?php endforeach; ?>
+                </select>
+              </div>
 
-            <div class="form-field--full cluster-sm">
-              <button type="submit" class="btn btn-primary">Cari Freelancer</button>
-              <?php if ($hasActiveFilters): ?>
-                <a href="<?= e(app_url('pages/search-freelancers.php')) ?>" class="btn btn-outline">Reset Filter</a>
+              <div class="form-field">
+                <label for="fr-rat" class="form-label">Rating Minimal</label>
+                <select id="fr-rat" name="min_rating" class="select">
+                  <option value="">Semua</option>
+                  <option value="4.8"<?= $minRating === '4.8' ? ' selected' : '' ?>>4.8+</option>
+                  <option value="4.5"<?= $minRating === '4.5' ? ' selected' : '' ?>>4.5+</option>
+                </select>
+              </div>
+
+              <div class="form-field">
+                <label for="fr-proj" class="form-label">Minimal Proyek Selesai</label>
+                <select id="fr-proj" name="min_projects" class="select">
+                  <option value="">Semua</option>
+                  <option value="5"<?= $minProjects === 5 ? ' selected' : '' ?>>5+ proyek</option>
+                  <option value="20"<?= $minProjects === 20 ? ' selected' : '' ?>>20+ proyek</option>
+                  <option value="50"<?= $minProjects === 50 ? ' selected' : '' ?>>50+ proyek</option>
+                </select>
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-block">Cari Talenta</button>
+            </aside>
+
+            <div>
+              <div class="card card-compact between mb-4">
+                <span class="body-sm">Menampilkan <strong><?= count($freelancers) ?></strong> profil freelancer</span>
+                <div class="cluster-sm">
+                  <label for="fr-sort" class="caption">Urutkan:</label>
+                  <select id="fr-sort" name="sort" class="select" style="width:auto;min-height:38px;" onchange="this.form.submit()">
+                    <option value="rating_desc"<?= $sort === 'rating_desc' ? ' selected' : '' ?>>Rating Tertinggi</option>
+                    <option value="projects_desc"<?= $sort === 'projects_desc' ? ' selected' : '' ?>>Proyek Terbanyak</option>
+                    <option value="name_asc"<?= $sort === 'name_asc' ? ' selected' : '' ?>>Nama A&ndash;Z</option>
+                  </select>
+                </div>
+              </div>
+
+              <?php if (empty($freelancers)): ?>
+                <div class="empty-state">
+                  <span class="empty-state__icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                  </span>
+                  <h3 class="h4">Tidak Ada Freelancer yang Cocok</h3>
+                  <p class="body-sm text-muted">
+                    <?= $hasActiveFilters
+                        ? 'Ubah filter keahlian, rating, atau jumlah proyek minimal untuk melihat daftar Freelancer.'
+                        : 'Belum ada Freelancer aktif yang terdaftar saat ini.' ?>
+                  </p>
+                  <?php if ($hasActiveFilters): ?>
+                    <a href="<?= e(app_url('pages/search-freelancers.php')) ?>" class="btn btn-outline btn-sm">Reset Filter</a>
+                  <?php endif; ?>
+                </div>
+              <?php else: ?>
+                <div class="grid grid-2">
+                  <?php foreach ($freelancers as $fl): ?>
+                    <?php $avatarUrl = get_avatar_url($fl['avatar_path'] ?? null, (int) $fl['id']); ?>
+                    <article class="freelancer-card">
+                      <div class="freelancer-card__head">
+                        <span class="avatar avatar-lg">
+                          <img src="<?= e($avatarUrl) ?>" alt="<?= e($fl['full_name']) ?>">
+                        </span>
+                        <div style="min-width:0;">
+                          <a href="<?= e(app_url('pages/freelancer-profile.php?id=' . (int) $fl['id'])) ?>" class="h5"><?= e($fl['full_name']) ?></a>
+                          <p class="caption"><?= e($fl['headline'] ?: 'Freelancer') ?></p>
+                          <?php if (!empty($fl['location'])): ?>
+                            <p class="caption"><?= e($fl['location']) ?></p>
+                          <?php endif; ?>
+                        </div>
+                      </div>
+
+                      <div class="between body-sm">
+                        <span>
+                          <?php if ($fl['avg_rating'] !== null): ?>
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                            <strong><?= e(number_format((float) $fl['avg_rating'], 1)) ?></strong>
+                            <span class="text-muted">(<?= (int) $fl['review_count'] ?> ulasan)</span>
+                          <?php else: ?>
+                            <span class="text-muted">Belum ada ulasan</span>
+                          <?php endif; ?>
+                        </span>
+                        <span class="text-muted"><strong><?= (int) $fl['completed_orders'] ?></strong> proyek selesai</span>
+                      </div>
+
+                      <div class="skill-tags">
+                        <span class="skill-tag"><?= (int) $fl['is_available'] === 1 ? 'Tersedia' : 'Sedang Penuh' ?></span>
+                        <?php if ((int) $fl['experience_years'] > 0): ?>
+                          <span class="skill-tag"><?= (int) $fl['experience_years'] ?> thn pengalaman</span>
+                        <?php endif; ?>
+                        <span class="skill-tag"><?= (int) $fl['active_services_count'] ?> jasa aktif</span>
+                      </div>
+
+                      <div class="cluster mt-2">
+                        <a href="<?= e(app_url('pages/freelancer-profile.php?id=' . (int) $fl['id'])) ?>" class="btn btn-outline btn-sm" style="flex:1;">Lihat Profil</a>
+                        <a href="<?= e(app_url('pages/explore-services.php?q=' . urlencode((string) $fl['full_name']))) ?>" class="btn btn-primary btn-sm" style="flex:1;">Lihat Jasa</a>
+                      </div>
+                    </article>
+                  <?php endforeach; ?>
+                </div>
               <?php endif; ?>
             </div>
           </div>
         </form>
-
-        <?php if (empty($freelancers)): ?>
-          <div class="card empty-state">
-            <h2 class="h4">Tidak Ada Freelancer yang Cocok</h2>
-            <p class="body-sm text-muted mt-1">
-              <?= $hasActiveFilters
-                  ? 'Coba ubah kata kunci atau filter ketersediaan Anda.'
-                  : 'Belum ada Freelancer aktif yang terdaftar saat ini.' ?>
-            </p>
-            <?php if ($hasActiveFilters): ?>
-              <div class="mt-4">
-                <a href="<?= e(app_url('pages/search-freelancers.php')) ?>" class="btn btn-outline btn-sm">Tampilkan Semua Freelancer</a>
-              </div>
-            <?php endif; ?>
-          </div>
-        <?php else: ?>
-          <div class="grid grid-3">
-            <?php foreach ($freelancers as $fl): ?>
-              <?php $avatarUrl = get_avatar_url($fl['avatar_path'] ?? null, (int) $fl['id']); ?>
-              <article class="freelancer-card">
-                <div class="freelancer-card__head">
-                  <span class="avatar avatar-lg">
-                    <img src="<?= e($avatarUrl) ?>" alt="<?= e($fl['full_name']) ?>">
-                  </span>
-                  <div style="min-width:0;">
-                    <h2 class="h4 truncate"><?= e($fl['full_name']) ?></h2>
-                    <p class="caption text-muted truncate"><?= e($fl['headline'] ?: 'Freelancer') ?></p>
-                  </div>
-                </div>
-
-                <div class="cluster-sm" style="flex-wrap:wrap;">
-                  <span class="badge <?= (int) $fl['is_available'] === 1 ? 'badge-success' : 'badge-warning' ?>">
-                    <span class="badge-dot"></span><?= (int) $fl['is_available'] === 1 ? 'Tersedia' : 'Sedang Penuh' ?>
-                  </span>
-                  <?php if (!empty($fl['location'])): ?>
-                    <span class="skill-tag"><?= e($fl['location']) ?></span>
-                  <?php endif; ?>
-                  <?php if ((int) $fl['experience_years'] > 0): ?>
-                    <span class="skill-tag"><?= (int) $fl['experience_years'] ?> thn pengalaman</span>
-                  <?php endif; ?>
-                </div>
-
-                <p class="body-sm text-muted">
-                  <?= e(mb_strimwidth((string) ($fl['bio'] ?? ''), 0, 130, '...')) ?>
-                </p>
-
-                <div class="between caption text-muted" style="margin-top:auto;padding-top:12px;border-top:1px solid var(--color-secondary);">
-                  <span>
-                    <?php if ($fl['avg_rating'] !== null): ?>
-                      &#9733; <?= e(number_format((float) $fl['avg_rating'], 1)) ?> (<?= (int) $fl['review_count'] ?>)
-                    <?php else: ?>
-                      Belum ada ulasan
-                    <?php endif; ?>
-                  </span>
-                  <span><?= (int) $fl['completed_orders'] ?> proyek &bull; <?= (int) $fl['active_services_count'] ?> jasa</span>
-                </div>
-
-                <a href="<?= e(app_url('pages/freelancer-profile.php?id=' . (int) $fl['id'])) ?>" class="btn btn-primary btn-sm btn-block">Lihat Profil Lengkap</a>
-              </article>
-            <?php endforeach; ?>
-          </div>
-        <?php endif; ?>
       </div>
     </section>
   </main>
