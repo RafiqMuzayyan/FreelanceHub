@@ -100,6 +100,12 @@ function get_client_order_actions(array $order): array
                 ['label' => 'File Final', 'href' => "final-deliverables.php?order_id={$orderId}", 'class' => 'btn btn-primary btn-sm'],
             ];
 
+        case 'revision_requested':
+         return [
+             ['label' => 'Status Revisi', 'href' => "revision-request.php?order_id={$orderId}", 'class' => 'btn btn-primary btn-sm'],
+             ['label' => 'File Final', 'href' => "final-deliverables.php?order_id={$orderId}", 'class' => 'btn btn-outline btn-sm'],
+         ];
+
         case 'disputed':
             return [
                 ['label' => 'Lihat Dispute', 'href' => "dispute.php?order_id={$orderId}", 'class' => 'btn btn-danger-outline btn-sm'],
@@ -141,7 +147,7 @@ function get_freelancer_order_actions(array $order): array
             ];
 
         case 'in_progress':
-        case 'revision_requested':
+        
         case 'overdue':
             return [
                 ['label' => 'Buka Detail', 'href' => "order-detail.php?order_id={$orderId}", 'class' => 'btn btn-outline btn-sm'],
@@ -161,6 +167,19 @@ function get_freelancer_order_actions(array $order): array
             return [
                 ['label' => 'Buka Detail', 'href' => "order-detail.php?order_id={$orderId}", 'class' => 'btn btn-outline btn-sm'],
                 ['label' => 'Kirim Hasil Final', 'href' => "submit-final-work.php?order_id={$orderId}", 'class' => 'btn btn-primary btn-sm'],
+            ];
+        
+        case 'awaiting_client_approval':
+            return [
+                ['label' => 'Buka Detail', 'href' => "order-detail.php?order_id={$orderId}", 'class' => 'btn btn-outline btn-sm'],
+                ['label' => 'Kirim Hasil Final', 'href' => "submit-final-work.php?order_id={$orderId}", 'class' => 'btn btn-primary btn-sm'],
+            ];
+
+        case 'revision_requested':
+            return [
+                ['label' => 'Buka Detail', 'href' => "order-detail.php?order_id={$orderId}", 'class' => 'btn btn-outline btn-sm'],
+                ['label' => 'Chat Order', 'href' => "chat-negotiation.php?order_id={$orderId}", 'class' => 'btn btn-outline btn-sm'],
+                ['label' => 'Kirim Hasil Revisi', 'href' => "submit-final-work.php?order_id={$orderId}", 'class' => 'btn btn-primary btn-sm'],
             ];
 
         default:
