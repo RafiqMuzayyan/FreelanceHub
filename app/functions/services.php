@@ -80,54 +80,50 @@ function get_service_cover_url(?string $coverPath, int $serviceId): string
 /**
  * Mengambil daftar layanan milik Freelancer tertentu (kecuali yang berstatus removed).
  */
-function get_freelancer_services(int $freelancerId, string $statusFilter = 'all'): array
+function get_freelancer_services(int $freelancerId, string $statusFilter = 'all', string $searchQuery = ''): array
 {
+    $where = ["s.freelancer_id = ?"];
+    $types = 'i';
+    $params = [$freelancerId];
+
     if (in_array($statusFilter, ['active', 'inactive'], true)) {
-        $stmt = db()->prepare(
-            "SELECT
-                s.id,
-                s.freelancer_id,
-                s.category_id,
-                s.title,
-                s.slug,
-                s.description,
-                s.starting_price,
-                s.estimated_days,
-                s.cover_image_path,
-                s.status,
-                s.created_at,
-                s.updated_at,
-                c.name AS category_name
-             FROM services s
-             INNER JOIN categories c ON c.id = s.category_id
-             WHERE s.freelancer_id = ? AND s.status = ?
-             ORDER BY s.updated_at DESC, s.id DESC"
-        );
-        $stmt->bind_param('is', $freelancerId, $statusFilter);
+        $where[] = 's.status = ?';
+        $types .= 's';
+        $params[] = $statusFilter;
     } else {
-        $stmt = db()->prepare(
-            "SELECT
-                s.id,
-                s.freelancer_id,
-                s.category_id,
-                s.title,
-                s.slug,
-                s.description,
-                s.starting_price,
-                s.estimated_days,
-                s.cover_image_path,
-                s.status,
-                s.created_at,
-                s.updated_at,
-                c.name AS category_name
-             FROM services s
-             INNER JOIN categories c ON c.id = s.category_id
-             WHERE s.freelancer_id = ? AND s.status <> 'removed'
-             ORDER BY s.updated_at DESC, s.id DESC"
-        );
-        $stmt->bind_param('i', $freelancerId);
+        $where[] = "s.status <> 'removed'";
     }
 
+    $q = trim($searchQuery);
+    if ($q !== '') {
+        $where[] = '(s.title LIKE ? OR c.name LIKE ?)';
+        $like = '%' . $q . '%';
+        $types .= 'ss';
+        $params[] = $like;
+        $params[] = $like;
+    }
+
+    $sql = "SELECT
+                s.id,
+                s.freelancer_id,
+                s.category_id,
+                s.title,
+                s.slug,
+                s.description,
+                s.starting_price,
+                s.estimated_days,
+                s.cover_image_path,
+                s.status,
+                s.created_at,
+                s.updated_at,
+                c.name AS category_name
+            FROM services s
+            INNER JOIN categories c ON c.id = s.category_id
+            WHERE " . implode(' AND ', $where) . "
+            ORDER BY s.updated_at DESC, s.id DESC";
+
+    $stmt = db()->prepare($sql);
+    $stmt->bind_param($types, ...$params);
     $stmt->execute();
     $result = $stmt->get_result();
     $services = [];

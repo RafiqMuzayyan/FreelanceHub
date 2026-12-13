@@ -412,7 +412,7 @@ function get_public_freelancer_reviews(int $freelancerId, int $limit = 20): arra
             u.id AS client_id,
             u.full_name AS client_name,
             u.avatar_path AS client_avatar,
-            o.service_title_snapshot
+            o.service_title
          FROM reviews rv
          INNER JOIN users u ON u.id = rv.client_id
          INNER JOIN orders o ON o.id = rv.order_id

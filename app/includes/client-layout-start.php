@@ -19,7 +19,7 @@ $topbarAvatarUrl = $currentUserId > 0
   <div class="app-shell">
     <aside id="workspace-sidebar" class="app-sidebar" data-drawer aria-label="Navigasi sidebar Client Workspace">
       <div class="between">
-        <a href="../pages/landing.html" class="brand">
+        <a href="../index.php" class="brand">
           <span class="brand__mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>
           <span>FreelanceHub</span>
         </a>
@@ -42,7 +42,7 @@ $topbarAvatarUrl = $currentUserId > 0
         <a href="profile.php" class="sidebar-link<?= $activeClientMenu === 'profile' ? ' is-active' : '' ?>">
           <span class="sidebar-link__left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profil Saya</span></span>
         </a>
-        <a href="../pages/faq.html" class="sidebar-link<?= $activeClientMenu === 'faq' ? ' is-active' : '' ?>">
+        <a href="../pages/faq.php" class="sidebar-link<?= $activeClientMenu === 'faq' ? ' is-active' : '' ?>">
           <span class="sidebar-link__left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>Bantuan / FAQ</span></span>
         </a>
       </nav>
@@ -74,7 +74,7 @@ $topbarAvatarUrl = $currentUserId > 0
               <a href="dashboard.php" class="dropdown-item"><strong>Mode Client</strong> (Aktif)</a>
               <a href="../freelance/dashboard.php" class="dropdown-item">Beralih ke Mode Freelancer</a>
               <hr class="divider" style="margin:6px 0;">
-              <a href="../pages/landing.html" class="dropdown-item">Kembali ke Halaman Publik</a>
+              <a href="../index.php" class="dropdown-item">Kembali ke Halaman Publik</a>
             </div>
           </div>
         </div>
