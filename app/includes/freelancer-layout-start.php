@@ -20,7 +20,7 @@ $topbarAvatarUrl = $currentUserId > 0
     <aside id="workspace-sidebar" class="app-sidebar" data-drawer aria-label="Navigasi sidebar Freelancer Workspace">
       <div class="between">
 
-        <a href="../pages/landing.html" class="brand">
+        <a href="../pages/landing.php" class="brand">
           <span class="brand__mark">
             <img src="<?= e(app_url('assets/images/icon.png')) ?>" alt="FreelanceHub" class="brand__image">
           </span>
