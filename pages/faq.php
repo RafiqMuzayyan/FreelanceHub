@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../app/bootstrap.php';
 
-$fromFreelancer = (($_GET['from'] ?? '') === 'freelancer');
-
 $pageTitle = 'FAQ & Panduan Pengguna — ' . APP_NAME;
 $activeNav = 'faq';
 
@@ -18,19 +16,10 @@ require BASE_PATH . '/app/includes/navbar.php';
         <nav class="breadcrumb" aria-label="Breadcrumb">
           <a href="<?= e(app_url('index.php')) ?>">Beranda</a><span>/</span><span>FAQ &amp; Panduan Pengguna</span>
         </nav>
-        <div class="between mb-6">
-          <div>
-            <span class="eyebrow">Pusat Bantuan</span>
-            <h1 class="h2 mt-1">FAQ &amp; Panduan Pengguna FreelanceHub</h1>
-            <p class="body-sm text-muted">Pertanyaan umum mengenai alur pesanan, Agreement, pembayaran DP &amp; pelunasan, revisi minor, hingga Dispute.</p>
-          </div>
-          <?php if (is_logged_in()): ?>
-            <?php if ($fromFreelancer): ?>
-              <a href="<?= e(app_url('freelance/dashboard.php')) ?>" class="btn btn-outline btn-sm">Ke Freelancer Workspace</a>
-            <?php else: ?>
-              <a href="<?= e(app_url('client/dashboard.php')) ?>" class="btn btn-outline btn-sm">Ke Client Workspace</a>
-            <?php endif; ?>
-          <?php endif; ?>
+        <div class="mb-6">
+          <span class="eyebrow">Pusat Bantuan</span>
+          <h1 class="h2 mt-1">FAQ &amp; Panduan Pengguna FreelanceHub</h1>
+          <p class="body-sm text-muted">Pertanyaan umum mengenai alur pesanan, Agreement, pembayaran DP &amp; pelunasan, revisi minor, hingga Dispute.</p>
         </div>
 
         <div class="accordion">

@@ -46,13 +46,13 @@ $topbarAvatarUrl = $currentUserId > 0
         <a href="portfolio-management.php" class="sidebar-link<?= $activeFreelancerMenu === 'portfolio' ? ' is-active' : '' ?>">
           <span class="sidebar-link__left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg><span>Portofolio</span></span>
         </a>
-        <a href="earnings-payout-history.html" class="sidebar-link<?= $activeFreelancerMenu === 'earnings' ? ' is-active' : '' ?>">
+        <a href="earnings-payout-history.php" class="sidebar-link<?= $activeFreelancerMenu === 'earnings' ? ' is-active' : '' ?>">
           <span class="sidebar-link__left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg><span>Penghasilan &amp; Payout</span></span>
         </a>
         <a href="profile-management.php" class="sidebar-link<?= $activeFreelancerMenu === 'profile' ? ' is-active' : '' ?>">
           <span class="sidebar-link__left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profil Saya</span></span>
         </a>
-        <a href="../pages/faq.php?from=freelancer" class="sidebar-link<?= $activeFreelancerMenu === 'faq' ? ' is-active' : '' ?>">
+        <a href="../pages/faq.php" class="sidebar-link<?= $activeFreelancerMenu === 'faq' ? ' is-active' : '' ?>">
           <span class="sidebar-link__left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>Bantuan / FAQ</span></span>
         </a>
       </nav>
