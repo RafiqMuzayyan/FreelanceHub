@@ -11,7 +11,7 @@ if (is_logged_in()) {
 
 // Proses form saat dikirim via POST
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    require_once __DIR__ . '/../app/actions/login.php';
+    require_once __DIR__ . '/../app/actions/auth/login.php';
 }
 
 $errors = get_flash('errors', []);

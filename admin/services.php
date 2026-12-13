@@ -364,7 +364,7 @@ require_once BASE_PATH . '/app/includes/admin-layout-start.php';
               <div class="modal-footer">
                 <button type="button" class="btn btn-outline" data-modal-close>Tutup</button>
                 <?php if ($sStatus === 'active'): ?>
-                  <a href="<?= e(app_url('pages/service-detail.php?id=' . $sId)) ?>" target="_blank" rel="noopener" class="btn btn-primary">Lihat Halaman Publik</a>
+                  <a href="<?= e(app_url('pages/service-detail.php?service_id=' . $sId)) ?>" target="_blank" rel="noopener" class="btn btn-primary">Lihat Halaman Publik</a>
                 <?php endif; ?>
               </div>
             </div>

@@ -83,4 +83,12 @@ if (isset($result['error'])) {
     return;
 }
 
+create_notification(
+    (int) $targetOrder['freelancer_id'],
+    'dispute_opened',
+    'Dispute Dibuka oleh Client',
+    'Client membuka dispute pada Order #' . $targetOrder['order_code'] . ' (' . $oldReason . ').',
+    'freelance/order-detail.php?order_id=' . $targetOrderId
+);
+
 redirect('client/dispute.php?order_id=' . $targetOrderId . '&opened=1');

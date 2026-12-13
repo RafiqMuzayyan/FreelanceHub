@@ -13,7 +13,9 @@ $currentUserName = $_SESSION['user']['full_name'] ?? 'Administrator';
     <aside id="workspace-sidebar" class="app-sidebar" data-drawer aria-label="Navigasi sidebar Admin Panel">
       <div class="between">
         <a href="<?= e(app_url('admin/dashboard.php')) ?>" class="brand">
-          <span class="brand__mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>
+          <span class="brand__mark">
+            <img src="<?= e(app_url('assets/images/icon.png')) ?>" alt="FreelanceHub" class="brand__image">
+          </span>
           <span>FreelanceHub</span>
         </a>
         <button type="button" class="mobile-menu-btn" data-drawer-close aria-label="Tutup menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
@@ -67,7 +69,7 @@ $currentUserName = $_SESSION['user']['full_name'] ?? 'Administrator';
           <?php require BASE_PATH . '/app/includes/notification-dropdown.php'; ?>
           <div class="cluster-sm">
             <span class="avatar avatar-sm"><img src="<?= e($assetBase) ?>/images/avatars/admin.svg" alt="<?= e($currentUserName) ?>"></span>
-            <span class="body-sm truncate" style="max-width:140px;"><?= e($currentUserName) ?></span>
+            <span class="body-sm truncate" style="max-width:140px;"><?= e(f($currentUserName)) ?></span>
           </div>
         </div>
       </header>
