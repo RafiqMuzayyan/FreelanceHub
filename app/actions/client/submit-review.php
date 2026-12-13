@@ -53,4 +53,12 @@ if (isset($result['error'])) {
     return;
 }
 
+create_notification(
+    (int) $targetOrder['freelancer_id'],
+    'review_received',
+    'Rating Baru Diterima (' . $oldRating . '/5)',
+    'Client memberikan rating ' . $oldRating . ' bintang untuk Order #' . $targetOrder['order_code'] . '.',
+    'freelance/order-detail.php?order_id=' . $targetOrderId
+);
+
 redirect('client/transaction-history-rating.php?order_id=' . $targetOrderId . '&rated=1');

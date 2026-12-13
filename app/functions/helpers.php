@@ -53,3 +53,21 @@ function abort_forbidden(): void
     http_response_code(403);
     exit('403 - Forbidden');
 }
+
+function f(string $fullName): string
+{
+    $cleanName = trim($fullName);
+    if ($cleanName === '') {
+        return '';
+    }
+
+    // Pisahkan kata berdasarkan satu atau lebih spasi
+    $words = preg_split('/\s+/', $cleanName);
+
+    // Jika kata pertama hanya 2 karakter (atau kurang) DAN ada kata kedua
+    if (mb_strlen($words[0]) <= 2 && isset($words[1])) {
+        return mb_substr($words[1], 0, 7);
+    }
+
+    return $words[0];
+}

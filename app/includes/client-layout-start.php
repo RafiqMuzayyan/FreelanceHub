@@ -19,8 +19,12 @@ $topbarAvatarUrl = $currentUserId > 0
   <div class="app-shell">
     <aside id="workspace-sidebar" class="app-sidebar" data-drawer aria-label="Navigasi sidebar Client Workspace">
       <div class="between">
-        <a href="../index.php" class="brand">
-          <span class="brand__mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>
+
+        <a href="../pages/landing.html" class="brand">
+          <span class="brand__mark">
+            <img src="<?= e(app_url('assets/images/icon.png')) ?>" alt="FreelanceHub" class="brand__image">
+          </span>
+
           <span>FreelanceHub</span>
         </a>
         <button type="button" class="mobile-menu-btn" data-drawer-close aria-label="Tutup menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
@@ -64,10 +68,13 @@ $topbarAvatarUrl = $currentUserId > 0
           </div>
         </div>
         <div class="app-topbar__right">
+          <?php require BASE_PATH . '/app/includes/notification-dropdown.php'; ?>
           <div class="dropdown">
             <button type="button" class="btn btn-outline btn-sm" data-dropdown-toggle="role-switcher-menu" aria-expanded="false">
-              <span class="avatar avatar-sm"><img src="<?= e($topbarAvatarUrl) ?>" alt="<?= e($currentUserName) ?>"></span>
-              <span class="truncate" style="max-width:110px;"><?= e($currentUserName) ?></span>
+
+              <span class="avatar avatar-sm"><img src="<?= e($assetBase) ?>/images/avatars/rafiq.svg" alt="<?= e($currentUserName) ?>"></span>
+              <span class="truncate" style="max-width:110px;"><?= e(f($currentUserName)) ?></span>
+
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
             <div id="role-switcher-menu" class="dropdown-menu is-hidden" data-dropdown-menu>

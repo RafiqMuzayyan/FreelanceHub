@@ -40,5 +40,13 @@ if ($errors === []) {
         $uploadedFile['file_size'] ?? null
     );
 
+    create_notification(
+        (int) $order['client_id'],
+        'progress_updated',
+        'Update Progres Pekerjaan',
+        'Freelancer menambahkan catatan progres baru untuk Order #' . $order['order_code'] . '.',
+        'client/order-progress.php?order_id=' . (int) $order['id']
+    );
+
     redirect('freelance/work-progress-update.php?order_id=' . (int) $order['id'] . '&saved=1');
 }

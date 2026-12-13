@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__ . '/../../bootstrap.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     redirect('auth/login.php');
@@ -58,8 +58,9 @@ if (($user['status'] ?? '') !== 'active') {
 login_user($user);
 set_flash('success', 'Selamat datang kembali, ' . $user['full_name'] . '!');
 
-if (($user['account_type'] ?? '') === 'admin') {
+if($user['account_type'] == 'admin'){
     redirect('admin/dashboard.php');
+}else{
+    redirect('client/dashboard.php');
 }
 
-redirect('client/dashboard.php');

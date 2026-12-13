@@ -62,6 +62,14 @@ if ($errors === []) {
         $requirements
     );
 
+    create_notification(
+        (int) $service['freelancer_id'],
+        'order_created',
+        'Permintaan Pesanan Baru',
+        'Client mengirim Order Request #' . $createdOrder['order_code'] . ' untuk layanan ' . $service['title'] . '.',
+        'freelance/order-detail.php?order_id=' . (int) $createdOrder['id']
+    );
+
     redirect(
         'client/order-request.php?service_id='
         . (int) $service['id']

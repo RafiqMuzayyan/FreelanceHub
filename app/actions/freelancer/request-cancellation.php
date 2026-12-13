@@ -30,4 +30,14 @@ if (isset($result['error'])) {
     return;
 }
 
+create_notification(
+    (int) $order['client_id'],
+    'order_cancellation',
+    $result['mode'] === 'cancelled' ? 'Pesanan Dibatalkan Freelancer' : 'Freelancer Mengajukan Pembatalan',
+    $result['mode'] === 'cancelled'
+        ? 'Freelancer membatalkan Order #' . $order['order_code'] . ' sebelum verifikasi DP.'
+        : 'Freelancer mengajukan pembatalan Order #' . $order['order_code'] . ' dan menunggu peninjauan Admin.',
+    'client/order-progress.php?order_id=' . (int) $order['id']
+);
+
 redirect('freelance/order-detail.php?order_id=' . (int) $order['id'] . '&cancel=' . $result['mode']);
