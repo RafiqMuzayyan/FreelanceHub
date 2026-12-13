@@ -9,7 +9,9 @@ $assetBase = $assetBase ?? app_url('assets');
       <div class="footer-grid">
         <div class="stack-sm">
           <a href="<?= e(app_url('index.php')) ?>" class="brand">
-            <span class="brand__mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>
+            <span class="brand__mark">
+              <img class="brand__image" src="<?= e(app_url('assets/images/icon.png')) ?>" alt="FreelanceHub">
+            </span>
             <span>FreelanceHub</span>
           </a>
           <p class="body-sm text-muted">Marketplace jasa freelance dengan alur Agreement terkunci, pembayaran DP &amp; pelunasan terverifikasi, serta penyelesaian pekerjaan yang transparan.</p>

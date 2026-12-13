@@ -49,4 +49,12 @@ if (isset($result['error'])) {
     return;
 }
 
+create_notification(
+    (int) $order['freelancer_id'],
+    'revision_requested',
+    'Permintaan Revisi Minor #' . (int) $result['request_number'],
+    'Client mengajukan revisi minor #' . (int) $result['request_number'] . ' untuk Order #' . $order['order_code'] . '.',
+    'freelance/submit-final-work.php?order_id=' . (int) $order['id']
+);
+
 redirect('client/revision-request.php?order_id=' . (int) $order['id'] . '&requested=1');

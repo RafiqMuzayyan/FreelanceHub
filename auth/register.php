@@ -11,7 +11,7 @@ if (is_logged_in()) {
 
 // Proses form saat dikirim via POST menggunakan handler di app/actions/
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    require_once __DIR__ . '/../app/actions/register.php';
+    require_once __DIR__ . '/../app/actions/auth/register.php';
 }
 
 $errors = get_flash('errors', []);

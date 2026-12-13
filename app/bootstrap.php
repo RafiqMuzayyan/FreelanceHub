@@ -39,5 +39,8 @@ require_once BASE_PATH . '/app/config/database.php';
 // Memuat fungsi autentikasi
 require_once BASE_PATH . '/app/functions/auth.php';
 
+//Memuat fungsi notifikasi jirr
+require_once BASE_PATH . '/app/functions/notification.php';
+
 // Periksa batas waktu tidak aktif (30 menit)
 check_session_timeout();

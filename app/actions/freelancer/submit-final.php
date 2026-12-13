@@ -58,4 +58,12 @@ create_order_update(
     null
 );
 
+create_notification(
+    (int) $order['client_id'],
+    'final_submitted',
+    'Link Hasil Final Telah Disiapkan',
+    'Freelancer telah mengirimkan link hasil final untuk Order #' . $order['order_code'] . '.',
+    'client/final-deliverables.php?order_id=' . (int) $order['id']
+);
+
 redirect('freelance/submit-final-work.php?order_id=' . (int) $order['id'] . '&submitted=1');

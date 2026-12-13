@@ -41,5 +41,13 @@ if ($errors === []) {
         $uploadResult['file_size']
     );
 
+    create_notification(
+        (int) $order['client_id'],
+        'preview_submitted',
+        'Preview Pekerjaan Dikirim',
+        'Freelancer telah mengunggah preview pekerjaan untuk Order #' . $order['order_code'] . '. Silakan tinjau.',
+        'client/work-preview.php?order_id=' . (int) $order['id']
+    );
+
     redirect('freelance/submit-preview.php?order_id=' . (int) $order['id'] . '&submitted=1');
 }

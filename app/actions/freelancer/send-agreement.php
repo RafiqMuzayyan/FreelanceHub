@@ -65,6 +65,14 @@ if ($errors === []) {
         (int) $durationDays
     );
 
+    create_notification(
+        (int) $order['client_id'],
+        'agreement_sent',
+        'Agreement Menunggu Respons',
+        'Freelancer mengirim Agreement untuk Order #' . $order['order_code'] . ' (batas respons 3 × 24 jam).',
+        'client/agreement-review.php?order_id=' . (int) $order['id']
+    );
+
     redirect('freelance/agreement-form.php?order_id=' . (int) $order['id'] . '&sent=1');
     exit;
 }
