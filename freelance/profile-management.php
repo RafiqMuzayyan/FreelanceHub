@@ -89,7 +89,7 @@ require BASE_PATH . '/app/includes/freelancer-layout-start.php';
           <div class="cluster-sm">
             <a href="../client/profile.php" class="btn btn-outline btn-sm">Profil Client</a>
             <?php if ($isFreelancer): ?>
-              <a href="../pages/freelancer-profile.html" class="btn btn-outline btn-sm">Preview Profil Publik</a>
+              <a href="../pages/freelancer-profile.php?id=<?= e($user['id']) ?>" class="btn btn-outline btn-sm">Preview Profil Publik</a>
             <?php endif; ?>
           </div>
         </div>
