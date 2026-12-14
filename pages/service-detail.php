@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../app/bootstrap.php';
 require_once BASE_PATH . '/app/functions/services.php';
+require_once BASE_PATH . '/app/functions/marketplace.php';
 
 // Ambil dan validasi ID layanan dari URL (?service_id=...)
 $serviceId = filter_input(INPUT_GET, 'service_id', FILTER_VALIDATE_INT);
@@ -23,18 +24,6 @@ if ($service === null) {
 
 $freelancerId = (int) $service['freelancer_id'];
 $conn = db();
-
-// Helper lokal untuk mengubah path relatif gambar menjadi URL penuh
-$resolveAssetUrl = static function (?string $path, string $fallbackRelative): string {
-    $trimmed = trim((string) $path);
-    if ($trimmed === '') {
-        return app_url($fallbackRelative);
-    }
-    if (str_starts_with($trimmed, 'http://') || str_starts_with($trimmed, 'https://')) {
-        return $trimmed;
-    }
-    return app_url(ltrim($trimmed, '/'));
-};
 
 // Ambil statistik rating & jumlah ulasan nyata milik Freelancer
 $avgRating = 0.0;
@@ -91,8 +80,29 @@ if ($stmtPortfolio) {
     $stmtPortfolio->close();
 }
 
-$coverSrc = $resolveAssetUrl($service['cover_image_path'] ?? null, 'assets/images/services/logo-design.svg');
-$avatarSrc = $resolveAssetUrl($service['avatar_path'] ?? null, 'assets/images/avatars/nadia.svg');
+// Helper gambar portofolio (mengikuti pola marketplace.php)
+$resolvePortfolioImg = static function (array $item): string {
+    $rawPath = trim((string) ($item['image_path'] ?? $item['thumbnail_path'] ?? $item['file_path'] ?? ''));
+    $portfolioId = (int) ($item['id'] ?? 0);
+
+    if (function_exists('get_portfolio_image_url')) {
+        return get_portfolio_image_url($rawPath !== '' ? $rawPath : null, $portfolioId);
+    }
+
+    if ($rawPath === '') {
+        return app_url('assets/images/portfolio/portfolio-1.svg');
+    }
+
+    if (str_starts_with($rawPath, 'http://') || str_starts_with($rawPath, 'https://')) {
+        return $rawPath;
+    }
+
+    return app_url(ltrim($rawPath, '/'));
+};
+
+// Ambil URL cover layanan & avatar freelancer via helper marketplace.php
+$coverSrc = get_service_cover_url($service['cover_image_path'] ?? null, (int) $service['id']);
+$avatarSrc = get_avatar_url($service['avatar_path'] ?? $service['freelancer_avatar'] ?? null, $freelancerId);
 
 // Susun slide carousel dari cover layanan + gambar portofolio (jika ada)
 $carouselSlides = [
@@ -103,10 +113,10 @@ $carouselSlides = [
 ];
 
 foreach ($portfolios as $portfolioItem) {
-    $rawImg = (string) ($portfolioItem['image_path'] ?? $portfolioItem['thumbnail_path'] ?? $portfolioItem['file_path'] ?? '');
-    if (trim($rawImg) !== '') {
+    $rawImg = trim((string) ($portfolioItem['image_path'] ?? $portfolioItem['thumbnail_path'] ?? $portfolioItem['file_path'] ?? ''));
+    if ($rawImg !== '') {
         $carouselSlides[] = [
-            'src' => $resolveAssetUrl($rawImg, 'assets/images/portfolio/portfolio-1.svg'),
+            'src' => $resolvePortfolioImg($portfolioItem),
             'alt' => (string) ($portfolioItem['title'] ?? 'Portofolio Freelancer'),
         ];
     }
@@ -120,9 +130,9 @@ $currentAccountType = $isLoggedIn ? (string) ($currentUser['account_type'] ?? ''
 $isOwner = $isLoggedIn && $currentUserId === $freelancerId;
 $isAdmin = $isLoggedIn && $currentAccountType === 'admin';
 
-$freelancerProfileUrl = app_url('pages/freelancer-profile.php?freelancer_id=' . $freelancerId);
+$freelancerProfileUrl = app_url('pages/freelancer-profile.php?id=' . $freelancerId);
 
-$pageTitle = $service['title'] . ' — FreelanceHub';
+$pageTitle = $service['title'] . ' — ' . APP_NAME;
 $activeNav = 'services';
 
 require_once BASE_PATH . '/app/includes/header.php';
@@ -200,13 +210,9 @@ require_once BASE_PATH . '/app/includes/navbar.php';
               <?php else: ?>
                 <div class="grid grid-2">
                   <?php foreach ($portfolios as $item): ?>
-                    <?php
-                    $rawPortfolioImg = (string) ($item['image_path'] ?? $item['thumbnail_path'] ?? $item['file_path'] ?? '');
-                    $portfolioImgSrc = $resolveAssetUrl($rawPortfolioImg, 'assets/images/portfolio/portfolio-1.svg');
-                    ?>
                     <div class="portfolio-card">
                       <div class="portfolio-card__media">
-                        <img src="<?= e($portfolioImgSrc) ?>" alt="<?= e((string) ($item['title'] ?? 'Portofolio')) ?>">
+                        <img src="<?= e($resolvePortfolioImg($item)) ?>" alt="<?= e((string) ($item['title'] ?? 'Portofolio')) ?>">
                       </div>
                       <div class="portfolio-card__body">
                         <strong class="body-sm"><?= e((string) ($item['title'] ?? 'Portofolio')) ?></strong>
@@ -225,7 +231,7 @@ require_once BASE_PATH . '/app/includes/navbar.php';
             <div class="card stack-md">
               <div class="between">
                 <span class="caption">Harga Mulai</span>
-                <span class="h2 price-text">Rp<?= number_format((float) $service['starting_price'], 0, ',', '.') ?></span>
+                <span class="h2 price-text"><?= e(format_rupiah($service['starting_price'])) ?></span>
               </div>
               <p class="caption text-muted">Harga final, nominal DP (maks. 50%), dan pelunasan ditentukan saat tahap negosiasi melalui Agreement Form.</p>
               <div class="kv-list">
