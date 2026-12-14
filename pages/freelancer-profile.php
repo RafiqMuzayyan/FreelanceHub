@@ -77,9 +77,9 @@ require BASE_PATH . '/app/includes/navbar.php';
                   <?php endif; ?>
                 </p>
                 <div class="cluster body-sm text-muted">
-                  <span>
+                  <span style="display:inline-flex; align-items:center; gap:4px;">
                     <?php if ($freelancer['avg_rating'] !== null): ?>
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                       <strong class="text-primary"><?= e(number_format((float) $freelancer['avg_rating'], 1)) ?></strong> (<?= (int) $freelancer['review_count'] ?> ulasan)
                     <?php else: ?>
                       Belum ada ulasan
@@ -146,9 +146,9 @@ require BASE_PATH . '/app/includes/navbar.php';
                 <div class="service-card__body">
                   <div class="between">
                     <span class="badge"><?= e($service['category_name']) ?></span>
-                    <span class="caption">
+                    <span class="caption" style="display:inline-flex; align-items:center; gap:4px;">
                       <?php if ($freelancer['avg_rating'] !== null): ?>
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                         <strong><?= e(number_format((float) $freelancer['avg_rating'], 1)) ?></strong> (<?= (int) $freelancer['review_count'] ?>)
                       <?php else: ?>
                         Est. <?= (int) $service['estimated_days'] ?> hari
