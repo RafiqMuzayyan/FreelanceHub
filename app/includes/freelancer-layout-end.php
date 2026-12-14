@@ -10,10 +10,10 @@ $assetBase = $assetBase ?? app_url('assets');
   </div>
 
   <nav class="mobile-bottom-nav" aria-label="Navigasi cepat mobile">
-    <a href="dashboard.html" class="mobile-bottom-nav__item<?= $activeFreelancerMenu === 'dashboard' ? ' is-active' : '' ?>">
+    <a href="dashboard.php" class="mobile-bottom-nav__item<?= $activeFreelancerMenu === 'dashboard' ? ' is-active' : '' ?>">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span>
     </a>
-    <a href="my-services.html" class="mobile-bottom-nav__item<?= $activeFreelancerMenu === 'services' ? ' is-active' : '' ?>">
+    <a href="my-services.php" class="mobile-bottom-nav__item<?= $activeFreelancerMenu === 'services' ? ' is-active' : '' ?>">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg><span>Jasa</span>
     </a>
     <a href="incoming-orders.php" class="mobile-bottom-nav__item<?= $activeFreelancerMenu === 'orders' ? ' is-active' : '' ?>">

@@ -12,7 +12,7 @@ $currentUserName = $_SESSION['user']['full_name'] ?? 'Administrator';
   <div class="app-shell">
     <aside id="workspace-sidebar" class="app-sidebar" data-drawer aria-label="Navigasi sidebar Admin Panel">
       <div class="between">
-        <a href="<?= e(app_url('admin/dashboard.php')) ?>" class="brand">
+        <a href="<?= e(app_url('index.php')) ?>" class="brand">
           <span class="brand__mark">
             <img src="<?= e(app_url('assets/images/icon.png')) ?>" alt="FreelanceHub" class="brand__image">
           </span>
