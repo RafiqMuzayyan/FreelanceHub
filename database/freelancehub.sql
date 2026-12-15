@@ -1,20 +1,14 @@
 -- =============================================================
--- FreelanceHub - Full Database Schema
+-- FreelanceHub - Full Database Schema (17 Tables) + Seeder (>= 30 Rows/Table)
 -- Stack   : PHP Native + MySQLi + MySQL/MariaDB
--- Tables : 16
--- Charset : utf8mb4
---
--- IMPORTANT:
--- 1. This script creates the database if it does not exist.
--- 2. It does NOT DROP databases or tables. It is intended for
---    a fresh/empty FreelanceHub database.
--- 3. If a table already exists, MySQL will report an error.
--- 4. Business rules such as payment deadlines, role checks,
---    refund calculations and status transitions must also be
---    validated in the PHP application.
+-- Tables  : 17 (termasuk payment_channels + kolom VA/QRIS di payments)
+-- Charset : utf8mb4_unicode_ci
+-- Password seluruh akun demo: password
 -- =============================================================
 
-CREATE DATABASE IF NOT EXISTS freelancehub
+DROP DATABASE IF EXISTS freelancehub;
+
+CREATE DATABASE freelancehub
     CHARACTER SET utf8mb4
     COLLATE utf8mb4_unicode_ci;
 
@@ -22,12 +16,7 @@ USE freelancehub;
 
 SET NAMES utf8mb4;
 
--- =============================================================
 -- 1. USERS
--- Stores regular users and administrator accounts.
--- A regular user is a Client by default. A Freelancer is a user
--- who also has a row in freelancer_profiles.
--- =============================================================
 CREATE TABLE users (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     username VARCHAR(50) NOT NULL,
@@ -48,12 +37,7 @@ CREATE TABLE users (
     KEY idx_users_last_activity (last_activity_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- =============================================================
 -- 2. FREELANCER PROFILES
--- One-to-one extension of users. The existence of this profile
--- gives a regular user access to Freelancer features.
--- Bank details are sensitive and must not be exposed in pages.
--- =============================================================
 CREATE TABLE freelancer_profiles (
     user_id BIGINT UNSIGNED NOT NULL,
     headline VARCHAR(150) DEFAULT NULL,
@@ -74,10 +58,7 @@ CREATE TABLE freelancer_profiles (
     KEY idx_freelancer_profiles_available (is_available)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- =============================================================
 -- 3. CATEGORIES
--- Categories maintained by Admin and used by marketplace services.
--- =============================================================
 CREATE TABLE categories (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     name VARCHAR(100) NOT NULL,
@@ -92,11 +73,7 @@ CREATE TABLE categories (
     KEY idx_categories_active (is_active)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- =============================================================
 -- 4. SERVICES
--- Services offered by a Freelancer. Orders keep a title snapshot,
--- so historical orders remain readable if a service is removed.
--- =============================================================
 CREATE TABLE services (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     freelancer_id BIGINT UNSIGNED NOT NULL,
@@ -124,10 +101,7 @@ CREATE TABLE services (
     KEY idx_services_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- =============================================================
 -- 5. PORTFOLIOS
--- Portfolio items owned by a Freelancer.
--- =============================================================
 CREATE TABLE portfolios (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     freelancer_id BIGINT UNSIGNED NOT NULL,
@@ -144,13 +118,7 @@ CREATE TABLE portfolios (
     KEY idx_portfolios_freelancer_created (freelancer_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- =============================================================
 -- 6. ORDERS
--- Main order record joining Client, Freelancer and Service.
--- Agreement/payment/work/revision/dispute details are recorded in
--- their own related tables. Cancellation request data is kept here
--- to avoid an extra table for the agreed project scope.
--- =============================================================
 CREATE TABLE orders (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     order_code VARCHAR(30) NOT NULL,
@@ -193,8 +161,6 @@ CREATE TABLE orders (
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_orders_order_code (order_code),
-    -- Composite unique key supports a review FK that verifies the
-    -- reviewer and reviewed Freelancer belong to this exact order.
     UNIQUE KEY uq_orders_parties (id, client_id, freelancer_id),
     CONSTRAINT fk_orders_client
         FOREIGN KEY (client_id) REFERENCES users (id)
@@ -219,11 +185,7 @@ CREATE TABLE orders (
     KEY idx_orders_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- =============================================================
 -- 7. AGREEMENTS
--- Stores each Agreement Form version. Each revision/resend creates
--- a new version. The approved version must be locked by PHP logic.
--- =============================================================
 CREATE TABLE agreements (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     order_id BIGINT UNSIGNED NOT NULL,
@@ -252,11 +214,7 @@ CREATE TABLE agreements (
     KEY idx_agreements_expiry (status, expires_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- =============================================================
 -- 8. DISPUTES
--- One dispute record per order in the current project scope.
--- Responses from both parties are stored in messages.dispute_id.
--- =============================================================
 CREATE TABLE disputes (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     order_id BIGINT UNSIGNED NOT NULL,
@@ -284,11 +242,7 @@ CREATE TABLE disputes (
     KEY idx_disputes_status_created (status, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- =============================================================
 -- 9. MESSAGES
--- Text-only order chat. dispute_id is populated for a response
--- that belongs to a dispute. No attachment/read-receipt fields.
--- =============================================================
 CREATE TABLE messages (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     order_id BIGINT UNSIGNED NOT NULL,
@@ -312,12 +266,7 @@ CREATE TABLE messages (
     KEY idx_messages_sender (sender_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- =============================================================
 -- 10. ORDER UPDATES
--- Combines progress updates and work file deliveries:
--- progress, preview, final and revision_delivery.
--- Files should be stored under private storage, not public assets.
--- =============================================================
 CREATE TABLE order_updates (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     order_id BIGINT UNSIGNED NOT NULL,
@@ -341,12 +290,7 @@ CREATE TABLE order_updates (
     KEY idx_order_updates_type (order_id, update_type, version_no)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- =============================================================
 -- 11. REVISION REQUESTS
--- Unique (order_id, request_number) plus request_number values 1-2
--- support the maximum of two revisions per order. PHP must also
--- validate scope and current order state before accepting a request.
--- =============================================================
 CREATE TABLE revision_requests (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     order_id BIGINT UNSIGNED NOT NULL,
@@ -371,20 +315,38 @@ CREATE TABLE revision_requests (
     KEY idx_revision_order_status (order_id, status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- =============================================================
--- 12. PAYMENTS
--- One DP and one final-payment record per order.
--- Refund information is stored with the original payment record.
--- No platform commission formula is assumed in this schema.
--- =============================================================
+-- 12. PAYMENT CHANNELS (Master VA & QRIS)
+CREATE TABLE payment_channels (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    code VARCHAR(30) NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    channel_type ENUM('virtual_account', 'qris', 'manual_transfer') NOT NULL,
+    bank_code VARCHAR(20) DEFAULT NULL,
+    va_prefix VARCHAR(10) DEFAULT NULL,
+    instructions TEXT DEFAULT NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_payment_channels_code (code),
+    KEY idx_payment_channels_type_active (channel_type, is_active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 13. PAYMENTS
 CREATE TABLE payments (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     order_id BIGINT UNSIGNED NOT NULL,
     agreement_id BIGINT UNSIGNED NOT NULL,
+    payment_channel_id BIGINT UNSIGNED DEFAULT NULL,
     payment_type ENUM('dp', 'final') NOT NULL,
+    payment_provider ENUM('simulator', 'manual', 'midtrans') NOT NULL DEFAULT 'simulator',
+    payment_reference VARCHAR(60) DEFAULT NULL,
+    va_number VARCHAR(40) DEFAULT NULL,
+    qr_payload VARCHAR(255) DEFAULT NULL,
     amount DECIMAL(15,2) NOT NULL,
     status ENUM('awaiting_payment', 'pending_verification', 'verified', 'expired', 'cancelled') NOT NULL DEFAULT 'awaiting_payment',
     due_at DATETIME DEFAULT NULL,
+    paid_at DATETIME DEFAULT NULL,
     verified_by BIGINT UNSIGNED DEFAULT NULL,
     verified_at DATETIME DEFAULT NULL,
     refund_amount DECIMAL(15,2) NOT NULL DEFAULT 0.00,
@@ -396,12 +358,17 @@ CREATE TABLE payments (
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_payments_order_type (order_id, payment_type),
+    UNIQUE KEY uq_payments_reference (payment_reference),
+    UNIQUE KEY uq_payments_va_number (va_number),
     CONSTRAINT fk_payments_order
         FOREIGN KEY (order_id) REFERENCES orders (id)
         ON UPDATE CASCADE ON DELETE RESTRICT,
     CONSTRAINT fk_payments_agreement
         FOREIGN KEY (agreement_id) REFERENCES agreements (id)
         ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT fk_payments_channel
+        FOREIGN KEY (payment_channel_id) REFERENCES payment_channels (id)
+        ON UPDATE CASCADE ON DELETE SET NULL,
     CONSTRAINT fk_payments_verifier
         FOREIGN KEY (verified_by) REFERENCES users (id)
         ON UPDATE CASCADE ON DELETE SET NULL,
@@ -410,15 +377,11 @@ CREATE TABLE payments (
         ON UPDATE CASCADE ON DELETE SET NULL,
     KEY idx_payments_status_due (status, due_at),
     KEY idx_payments_refund_status (refund_status),
-    KEY idx_payments_agreement (agreement_id)
+    KEY idx_payments_agreement (agreement_id),
+    KEY idx_payments_channel (payment_channel_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- =============================================================
--- 13. PAYMENT PROOFS
--- Each re-upload creates a new row; rejected evidence is preserved.
--- Admin has up to 24 hours for verification. After rejection,
--- the re-upload deadline is stored in resubmit_due_at.
--- =============================================================
+-- 14. PAYMENT PROOFS
 CREATE TABLE payment_proofs (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     payment_id BIGINT UNSIGNED NOT NULL,
@@ -444,13 +407,7 @@ CREATE TABLE payment_proofs (
     KEY idx_payment_proofs_status_deadline (status, verification_due_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- =============================================================
--- 14. WITHDRAWALS
--- One payout record per completed order. batch_code allows Admin
--- to process several payout records together without another table.
--- Bank details are snapshots, so later profile changes do not alter
--- the destination recorded for an earlier payout.
--- =============================================================
+-- 15. WITHDRAWALS
 CREATE TABLE withdrawals (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     order_id BIGINT UNSIGNED NOT NULL,
@@ -482,12 +439,7 @@ CREATE TABLE withdrawals (
     KEY idx_withdrawals_status_created (status, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- =============================================================
--- 15. REVIEWS
--- One review per order. The composite FK ensures the client and
--- freelancer IDs match the parties recorded on that order.
--- Only Client-to-Freelancer rating is supported.
--- =============================================================
+-- 16. REVIEWS
 CREATE TABLE reviews (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     order_id BIGINT UNSIGNED NOT NULL,
@@ -506,10 +458,7 @@ CREATE TABLE reviews (
     KEY idx_reviews_client (client_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- =============================================================
--- 16. NOTIFICATIONS
--- Notifications for Client, Freelancer and Admin users.
--- =============================================================
+-- 17. NOTIFICATIONS
 CREATE TABLE notifications (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     user_id BIGINT UNSIGNED NOT NULL,
@@ -527,7 +476,702 @@ CREATE TABLE notifications (
     KEY idx_notifications_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+
 -- =============================================================
--- END OF SCHEMA
--- Expected tables: 16
+-- SEED DATA (>= 30 DATA DI SETIAP TABEL)
 -- =============================================================
+
+INSERT INTO users (id, username, email, password_hash, full_name, phone, avatar_path, account_type, status) VALUES
+(1, 'admin', 'admin@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Admin FreelanceHub', '081200000001', NULL, 'admin', 'active'),
+(2, 'nadia.studio', 'nadia.studio@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Nadia Aulia', '081200000002', NULL, 'user', 'active'),
+(3, 'rafiq.dev', 'rafiq.dev@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Rafiq Muzayyan', '081200000003', NULL, 'user', 'active'),
+(4, 'melgi.uiux', 'melgi.uiux@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Melgi Darista', '081200000004', NULL, 'user', 'active'),
+(5, 'mamduh.fin', 'mamduh.fin@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Mamduh Alfarizi', '081200000005', NULL, 'user', 'active'),
+(6, 'farhan.code', 'farhan.code@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Farhan Pratama', '081200000006', NULL, 'user', 'active'),
+(7, 'siti.brand', 'siti.brand@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Siti Rahmawati', '081200000007', NULL, 'user', 'active'),
+(8, 'rizky.motion', 'rizky.motion@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Rizky Ramadhan', '081200000008', NULL, 'user', 'active'),
+(9, 'putri.copy', 'putri.copy@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Putri Maharani', '081200000009', NULL, 'user', 'active'),
+(10, 'dimas.web', 'dimas.web@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Dimas Saputra', '081200000010', NULL, 'user', 'active'),
+(11, 'aulia.design', 'aulia.design@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Aulia Khairunnisa', '081200000011', NULL, 'user', 'active'),
+(12, 'fajar.app', 'fajar.app@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Fajar Nugroho', '081200000012', NULL, 'user', 'active'),
+(13, 'intan.visual', 'intan.visual@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Intan Permata', '081200000013', NULL, 'user', 'active'),
+(14, 'bagas.seo', 'bagas.seo@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Bagas Mahendra', '081200000014', NULL, 'user', 'active'),
+(15, 'dewi.illus', 'dewi.illus@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Dewi Lestari', '081200000015', NULL, 'user', 'active'),
+(16, 'ilham.data', 'ilham.data@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Ilham Kurniawan', '081200000016', NULL, 'user', 'active'),
+(17, 'nabila.social', 'nabila.social@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Nabila Azzahra', '081200000017', NULL, 'user', 'active'),
+(18, 'arif.backend', 'arif.backend@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Arif Hidayat', '081200000018', NULL, 'user', 'active'),
+(19, 'citra.photo', 'citra.photo@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Citra Kusuma', '081200000019', NULL, 'user', 'active'),
+(20, 'hendra.3d', 'hendra.3d@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Hendra Wijaya', '081200000020', NULL, 'user', 'active'),
+(21, 'tiara.voice', 'tiara.voice@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Tiara Anjani', '081200000021', NULL, 'user', 'active'),
+(22, 'yusuf.wp', 'yusuf.wp@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Yusuf Mansyur', '081200000022', NULL, 'user', 'active'),
+(23, 'kartika.edit', 'kartika.edit@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Kartika Sari', '081200000023', NULL, 'user', 'active'),
+(24, 'rehan.ads', 'rehan.ads@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Rehan Firdaus', '081200000024', NULL, 'user', 'active'),
+(25, 'laila.trans', 'laila.trans@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Laila Safitri', '081200000025', NULL, 'user', 'active'),
+(26, 'tegar.mobile', 'tegar.mobile@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Tegar Prakoso', '081200000026', NULL, 'user', 'active'),
+(27, 'maya.pack', 'maya.pack@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Maya Puspita', '081200000027', NULL, 'user', 'active'),
+(28, 'alif.sec', 'alif.sec@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Alif Maulana', '081200000028', NULL, 'user', 'active'),
+(29, 'zahra.deck', 'zahra.deck@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Zahra Salsabila', '081200000029', NULL, 'user', 'active'),
+(30, 'kevin.vid', 'kevin.vid@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Kevin Gunawan', '081200000030', NULL, 'user', 'active'),
+(31, 'dina.admin', 'dina.admin@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Dina Oktaviani', '081200000031', NULL, 'user', 'active'),
+(32, 'budi.client', 'client@freelancehub.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Budi Santoso', '081200000032', NULL, 'user', 'active');
+
+INSERT INTO freelancer_profiles (user_id, headline, bio, location, experience_years, bank_name, bank_account_holder, bank_account_number, is_available) VALUES
+(2, 'Brand & Visual Identity Designer', 'Profesional berpengalaman di bidang Brand & Visual Identity Designer yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Banda Aceh, Indonesia', 2, 'Bank BCA', 'Nadia Aulia', '1000024690', 1),
+(3, 'Full-Stack Web Developer', 'Profesional berpengalaman di bidang Full-Stack Web Developer yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Lhokseumawe, Indonesia', 3, 'Bank Mandiri', 'Rafiq Muzayyan', '1000037035', 1),
+(4, 'UI/UX Product Designer', 'Profesional berpengalaman di bidang UI/UX Product Designer yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Medan, Indonesia', 4, 'Bank BRI', 'Melgi Darista', '1000049380', 1),
+(5, 'Web & Payment Integration Developer', 'Profesional berpengalaman di bidang Web & Payment Integration Developer yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Banda Aceh, Indonesia', 5, 'Bank BSI', 'Mamduh Alfarizi', '1000061725', 1),
+(6, 'Frontend & Landing Page Specialist', 'Profesional berpengalaman di bidang Frontend & Landing Page Specialist yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Jakarta, Indonesia', 6, 'Bank BNI', 'Farhan Pratama', '1000074070', 1),
+(7, 'Logo & Packaging Designer', 'Profesional berpengalaman di bidang Logo & Packaging Designer yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Bandung, Indonesia', 7, 'Bank BCA', 'Siti Rahmawati', '1000086415', 1),
+(8, 'Motion Graphics & Video Editor', 'Profesional berpengalaman di bidang Motion Graphics & Video Editor yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Surabaya, Indonesia', 2, 'Bank Mandiri', 'Rizky Ramadhan', '1000098760', 1),
+(9, 'SEO & Conversion Copywriter', 'Profesional berpengalaman di bidang SEO & Conversion Copywriter yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Yogyakarta, Indonesia', 3, 'Bank BRI', 'Putri Maharani', '1000111105', 1),
+(10, 'PHP & Laravel Developer', 'Profesional berpengalaman di bidang PHP & Laravel Developer yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Semarang, Indonesia', 4, 'Bank BNI', 'Dimas Saputra', '1000123450', 1),
+(11, 'Social Media Visual Designer', 'Profesional berpengalaman di bidang Social Media Visual Designer yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Makassar, Indonesia', 5, 'Bank BSI', 'Aulia Khairunnisa', '1000135795', 1),
+(12, 'Mobile App UI Designer', 'Profesional berpengalaman di bidang Mobile App UI Designer yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Malang, Indonesia', 6, 'Bank BCA', 'Fajar Nugroho', '1000148140', 1),
+(13, 'Illustration & Mascot Artist', 'Profesional berpengalaman di bidang Illustration & Mascot Artist yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Palembang, Indonesia', 7, 'Bank Mandiri', 'Intan Permata', '1000160485', 1),
+(14, 'Digital Marketing & SEO Strategist', 'Profesional berpengalaman di bidang Digital Marketing & SEO Strategist yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Bekasi, Indonesia', 2, 'Bank BRI', 'Bagas Mahendra', '1000172830', 1),
+(15, 'Editorial & Book Layout Designer', 'Profesional berpengalaman di bidang Editorial & Book Layout Designer yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Denpasar, Indonesia', 3, 'Bank BNI', 'Dewi Lestari', '1000185175', 1),
+(16, 'Data Visualization & Dashboard Dev', 'Profesional berpengalaman di bidang Data Visualization & Dashboard Dev yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Padang, Indonesia', 4, 'Bank BSI', 'Ilham Kurniawan', '1000197520', 1),
+(17, 'Instagram & TikTok Content Designer', 'Profesional berpengalaman di bidang Instagram & TikTok Content Designer yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Bogor, Indonesia', 5, 'Bank BCA', 'Nabila Azzahra', '1000209865', 1),
+(18, 'REST API & Database Engineer', 'Profesional berpengalaman di bidang REST API & Database Engineer yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Tangerang, Indonesia', 6, 'Bank Mandiri', 'Arif Hidayat', '1000222210', 1),
+(19, 'Product Photography Retoucher', 'Profesional berpengalaman di bidang Product Photography Retoucher yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Solo, Indonesia', 7, 'Bank BRI', 'Citra Kusuma', '1000234555', 1),
+(20, '3D Mockup & Architectural Visualizer', 'Profesional berpengalaman di bidang 3D Mockup & Architectural Visualizer yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Balikpapan, Indonesia', 2, 'Bank BNI', 'Hendra Wijaya', '1000246900', 1),
+(21, 'Voice Over & Audio Editor', 'Profesional berpengalaman di bidang Voice Over & Audio Editor yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Pekanbaru, Indonesia', 3, 'Bank BSI', 'Tiara Anjani', '1000259245', 1),
+(22, 'WordPress & WooCommerce Developer', 'Profesional berpengalaman di bidang WordPress & WooCommerce Developer yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Pontianak, Indonesia', 4, 'Bank BCA', 'Yusuf Mansyur', '1000271590', 1),
+(23, 'Corporate Video & Reels Editor', 'Profesional berpengalaman di bidang Corporate Video & Reels Editor yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Lampung, Indonesia', 5, 'Bank Mandiri', 'Kartika Sari', '1000283935', 1),
+(24, 'Meta & Google Ads Specialist', 'Profesional berpengalaman di bidang Meta & Google Ads Specialist yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Batam, Indonesia', 6, 'Bank BRI', 'Rehan Firdaus', '1000296280', 1),
+(25, 'Indonesian-English Technical Translator', 'Profesional berpengalaman di bidang Indonesian-English Technical Translator yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Banjarmasin, Indonesia', 7, 'Bank BNI', 'Laila Safitri', '1000308625', 1),
+(26, 'Flutter & Cross-Platform Developer', 'Profesional berpengalaman di bidang Flutter & Cross-Platform Developer yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Depok, Indonesia', 2, 'Bank BSI', 'Tegar Prakoso', '1000320970', 1),
+(27, 'Label & Box Packaging Designer', 'Profesional berpengalaman di bidang Label & Box Packaging Designer yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Cirebon, Indonesia', 3, 'Bank BCA', 'Maya Puspita', '1000333315', 1),
+(28, 'Web Performance & Security Auditor', 'Profesional berpengalaman di bidang Web Performance & Security Auditor yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Banda Aceh, Indonesia', 4, 'Bank Mandiri', 'Alif Maulana', '1000345660', 1),
+(29, 'Pitch Deck & Presentation Designer', 'Profesional berpengalaman di bidang Pitch Deck & Presentation Designer yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Medan, Indonesia', 5, 'Bank BRI', 'Zahra Salsabila', '1000358005', 1),
+(30, 'Explainer Video Producer', 'Profesional berpengalaman di bidang Explainer Video Producer yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Jakarta, Indonesia', 6, 'Bank BNI', 'Kevin Gunawan', '1000370350', 1),
+(31, 'Virtual Assistant & Data Entry Pro', 'Profesional berpengalaman di bidang Virtual Assistant & Data Entry Pro yang membantu UMKM dan perusahaan menyelesaikan proyek tepat waktu dengan komunikasi transparan.', 'Bandung, Indonesia', 7, 'Bank BSI', 'Dina Oktaviani', '1000382695', 1);
+
+INSERT INTO categories (id, name, slug, description, is_active) VALUES
+(1, 'Desain Grafis & Branding', 'desain-grafis-branding', 'Layanan profesional kategori Desain Grafis & Branding oleh freelancer terkurasi.', 1),
+(2, 'Pengembangan Web', 'pengembangan-web', 'Layanan profesional kategori Pengembangan Web oleh freelancer terkurasi.', 1),
+(3, 'UI/UX Design', 'ui-ux-design', 'Layanan profesional kategori UI/UX Design oleh freelancer terkurasi.', 1),
+(4, 'Penulisan & Konten', 'penulisan-konten', 'Layanan profesional kategori Penulisan & Konten oleh freelancer terkurasi.', 1),
+(5, 'Video & Animasi', 'video-animasi', 'Layanan profesional kategori Video & Animasi oleh freelancer terkurasi.', 1),
+(6, 'Digital Marketing', 'digital-marketing', 'Layanan profesional kategori Digital Marketing oleh freelancer terkurasi.', 1),
+(7, 'Pengembangan Aplikasi Mobile', 'pengembangan-aplikasi-mobile', 'Layanan profesional kategori Pengembangan Aplikasi Mobile oleh freelancer terkurasi.', 1),
+(8, 'Ilustrasi & Karakter', 'ilustrasi-karakter', 'Layanan profesional kategori Ilustrasi & Karakter oleh freelancer terkurasi.', 1),
+(9, 'Desain Kemasan Produk', 'desain-kemasan-produk', 'Layanan profesional kategori Desain Kemasan Produk oleh freelancer terkurasi.', 1),
+(10, 'Desain Presentasi & Pitch Deck', 'desain-presentasi-pitch-deck', 'Layanan profesional kategori Desain Presentasi & Pitch Deck oleh freelancer terkurasi.', 1),
+(11, 'SEO & Optimasi Website', 'seo-optimasi-website', 'Layanan profesional kategori SEO & Optimasi Website oleh freelancer terkurasi.', 1),
+(12, 'Penerjemahan & Transkripsi', 'penerjemahan-transkripsi', 'Layanan profesional kategori Penerjemahan & Transkripsi oleh freelancer terkurasi.', 1),
+(13, 'Audio & Voice Over', 'audio-voice-over', 'Layanan profesional kategori Audio & Voice Over oleh freelancer terkurasi.', 1),
+(14, 'Desain Media Sosial', 'desain-media-sosial', 'Layanan profesional kategori Desain Media Sosial oleh freelancer terkurasi.', 1),
+(15, 'Toko Online & E-Commerce', 'toko-online-ecommerce', 'Layanan profesional kategori Toko Online & E-Commerce oleh freelancer terkurasi.', 1),
+(16, 'WordPress & CMS', 'wordpress-cms', 'Layanan profesional kategori WordPress & CMS oleh freelancer terkurasi.', 1),
+(17, 'Data & Visualisasi', 'data-visualisasi', 'Layanan profesional kategori Data & Visualisasi oleh freelancer terkurasi.', 1),
+(18, 'Desain 3D & Mockup', 'desain-3d-mockup', 'Layanan profesional kategori Desain 3D & Mockup oleh freelancer terkurasi.', 1),
+(19, 'Editing Foto & Retouching', 'editing-foto-retouching', 'Layanan profesional kategori Editing Foto & Retouching oleh freelancer terkurasi.', 1),
+(20, 'Copywriting Iklan', 'copywriting-iklan', 'Layanan profesional kategori Copywriting Iklan oleh freelancer terkurasi.', 1),
+(21, 'Integrasi API & Backend', 'integrasi-api-backend', 'Layanan profesional kategori Integrasi API & Backend oleh freelancer terkurasi.', 1),
+(22, 'Desain Infografis', 'desain-infografis', 'Layanan profesional kategori Desain Infografis oleh freelancer terkurasi.', 1),
+(23, 'Audit Keamanan Web', 'audit-keamanan-web', 'Layanan profesional kategori Audit Keamanan Web oleh freelancer terkurasi.', 1),
+(24, 'Manajemen Media Sosial', 'manajemen-media-sosial', 'Layanan profesional kategori Manajemen Media Sosial oleh freelancer terkurasi.', 1),
+(25, 'Desain Arsitektur & Interior', 'desain-arsitektur-interior', 'Layanan profesional kategori Desain Arsitektur & Interior oleh freelancer terkurasi.', 1),
+(26, 'Penulisan Akademik & Riset', 'penulisan-akademik-riset', 'Layanan profesional kategori Penulisan Akademik & Riset oleh freelancer terkurasi.', 1),
+(27, 'Pembuatan Chatbot & Otomasi', 'pembuatan-chatbot-otomasi', 'Layanan profesional kategori Pembuatan Chatbot & Otomasi oleh freelancer terkurasi.', 1),
+(28, 'Desain Merchandise & Kaos', 'desain-merchandise-kaos', 'Layanan profesional kategori Desain Merchandise & Kaos oleh freelancer terkurasi.', 1),
+(29, 'Desain Undangan Digital', 'desain-undangan-digital', 'Layanan profesional kategori Desain Undangan Digital oleh freelancer terkurasi.', 1),
+(30, 'Asisten Virtual & Administrasi', 'asisten-virtual-administrasi', 'Layanan profesional kategori Asisten Virtual & Administrasi oleh freelancer terkurasi.', 1);
+
+INSERT INTO services (id, freelancer_id, category_id, title, slug, description, starting_price, estimated_days, cover_image_path, status) VALUES
+(1, 3, 2, 'Pembuatan Website Landing Page Bisnis Responsif', 'pembuatan-website-landing-page-bisnis-responsif-01', 'Layanan Pembuatan Website Landing Page Bisnis Responsif dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 750000.00, 5, NULL, 'active'),
+(2, 2, 1, 'Desain Logo Profesional & Panduan Identitas Brand', 'desain-logo-profesional-dan-panduan-identitas-brand-02', 'Layanan Desain Logo Profesional & Panduan Identitas Brand dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 450000.00, 4, NULL, 'active'),
+(3, 4, 3, 'Desain UI/UX Aplikasi Mobile & Web Interaktif', 'desain-ui-ux-aplikasi-mobile-dan-web-interaktif-03', 'Layanan Desain UI/UX Aplikasi Mobile & Web Interaktif dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 900000.00, 6, NULL, 'active'),
+(4, 5, 2, 'Integrasi Website PHP Native & Sistem Pembayaran', 'integrasi-website-php-native-dan-sistem-pembayaran-04', 'Layanan Integrasi Website PHP Native & Sistem Pembayaran dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 1200000.00, 7, NULL, 'active'),
+(5, 6, 2, 'Pembuatan Company Profile Modern Mobile-Friendly', 'pembuatan-company-profile-modern-mobile-friendly-05', 'Layanan Pembuatan Company Profile Modern Mobile-Friendly dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 850000.00, 5, NULL, 'active'),
+(6, 7, 9, 'Desain Kemasan Produk UMKM Siap Cetak', 'desain-kemasan-produk-umkm-siap-cetak-06', 'Layanan Desain Kemasan Produk UMKM Siap Cetak dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 500000.00, 4, NULL, 'active'),
+(7, 8, 5, 'Video Promosi Motion Graphics 60 Detik', 'video-promosi-motion-graphics-60-detik-07', 'Layanan Video Promosi Motion Graphics 60 Detik dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 650000.00, 5, NULL, 'active'),
+(8, 9, 4, 'Penulisan Artikel SEO & Copywriting Landing Page', 'penulisan-artikel-seo-dan-copywriting-landing-page-08', 'Layanan Penulisan Artikel SEO & Copywriting Landing Page dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 300000.00, 3, NULL, 'active'),
+(9, 10, 2, 'Pembuatan Sistem Informasi Berbasis Web & MySQL', 'pembuatan-sistem-informasi-berbasis-web-dan-mysql-09', 'Layanan Pembuatan Sistem Informasi Berbasis Web & MySQL dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 1500000.00, 10, NULL, 'active'),
+(10, 11, 14, 'Paket 15 Desain Feed & Story Instagram Bisnis', 'paket-15-desain-feed-dan-story-instagram-bisnis-10', 'Layanan Paket 15 Desain Feed & Story Instagram Bisnis dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 400000.00, 4, NULL, 'active'),
+(11, 12, 3, 'Prototipe Aplikasi Android & iOS di Figma', 'prototipe-aplikasi-android-dan-ios-di-figma-11', 'Layanan Prototipe Aplikasi Android & iOS di Figma dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 800000.00, 5, NULL, 'active'),
+(12, 13, 8, 'Ilustrasi Karakter Maskot Brand Custom', 'ilustrasi-karakter-maskot-brand-custom-12', 'Layanan Ilustrasi Karakter Maskot Brand Custom dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 550000.00, 5, NULL, 'active'),
+(13, 14, 11, 'Audit & Optimasi SEO On-Page Website Bisnis', 'audit-dan-optimasi-seo-on-page-website-bisnis-13', 'Layanan Audit & Optimasi SEO On-Page Website Bisnis dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 600000.00, 4, NULL, 'active'),
+(14, 15, 4, 'Layout Buku, E-Book & Majalah Digital Profesional', 'layout-buku-e-book-dan-majalah-digital-profesional-14', 'Layanan Layout Buku, E-Book & Majalah Digital Profesional dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 450000.00, 5, NULL, 'active'),
+(15, 16, 17, 'Pembuatan Dashboard Analitik & Visualisasi Data', 'pembuatan-dashboard-analitik-dan-visualisasi-data-15', 'Layanan Pembuatan Dashboard Analitik & Visualisasi Data dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 950000.00, 6, NULL, 'active'),
+(16, 17, 14, 'Template Konten Sosial Media Canva & PSD', 'template-konten-sosial-media-canva-dan-psd-16', 'Layanan Template Konten Sosial Media Canva & PSD dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 350000.00, 3, NULL, 'active'),
+(17, 18, 21, 'Pengembangan REST API & Optimasi Query Database', 'pengembangan-rest-api-dan-optimasi-query-database-17', 'Layanan Pengembangan REST API & Optimasi Query Database dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 1100000.00, 6, NULL, 'active'),
+(18, 19, 19, 'Retouching & Editing Foto Katalog Produk E-Commerce', 'retouching-dan-editing-foto-katalog-produk-e-commerce-18', 'Layanan Retouching & Editing Foto Katalog Produk E-Commerce dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 250000.00, 2, NULL, 'active'),
+(19, 20, 18, 'Render 3D Mockup Produk & Kemasan Realistis', 'render-3d-mockup-produk-dan-kemasan-realistis-19', 'Layanan Render 3D Mockup Produk & Kemasan Realistis dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 700000.00, 5, NULL, 'active'),
+(20, 21, 13, 'Rekaman Voice Over Iklan & Video Company Profile', 'rekaman-voice-over-iklan-dan-video-company-profile-20', 'Layanan Rekaman Voice Over Iklan & Video Company Profile dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 350000.00, 2, NULL, 'active'),
+(21, 22, 16, 'Pembuatan Toko Online WordPress WooCommerce', 'pembuatan-toko-online-wordpress-woocommerce-21', 'Layanan Pembuatan Toko Online WordPress WooCommerce dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 1000000.00, 7, NULL, 'active'),
+(22, 23, 5, 'Editing Video Reels, TikTok & YouTube Shorts', 'editing-video-reels-tiktok-dan-youtube-shorts-22', 'Layanan Editing Video Reels, TikTok & YouTube Shorts dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 400000.00, 3, NULL, 'active'),
+(23, 24, 6, 'Setup Kampanye Iklan Meta Ads & Google Ads', 'setup-kampanye-iklan-meta-ads-dan-google-ads-23', 'Layanan Setup Kampanye Iklan Meta Ads & Google Ads dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 650000.00, 4, NULL, 'active'),
+(24, 25, 12, 'Penerjemahan Dokumen Bisnis Indonesia-Inggris', 'penerjemahan-dokumen-bisnis-indonesia-inggris-24', 'Layanan Penerjemahan Dokumen Bisnis Indonesia-Inggris dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 300000.00, 3, NULL, 'active'),
+(25, 26, 7, 'Pengembangan Aplikasi Mobile Flutter MVP', 'pengembangan-aplikasi-mobile-flutter-mvp-25', 'Layanan Pengembangan Aplikasi Mobile Flutter MVP dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 1800000.00, 12, NULL, 'active'),
+(26, 27, 9, 'Desain Stiker Label & Box Makanan Minuman', 'desain-stiker-label-dan-box-makanan-minuman-26', 'Layanan Desain Stiker Label & Box Makanan Minuman dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 350000.00, 3, NULL, 'active'),
+(27, 28, 23, 'Optimasi Kecepatan & Audit Keamanan Website', 'optimasi-kecepatan-dan-audit-keamanan-website-27', 'Layanan Optimasi Kecepatan & Audit Keamanan Website dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 750000.00, 4, NULL, 'active'),
+(28, 29, 10, 'Desain Pitch Deck Startup & Presentasi Bisnis', 'desain-pitch-deck-startup-dan-presentasi-bisnis-28', 'Layanan Desain Pitch Deck Startup & Presentasi Bisnis dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 500000.00, 4, NULL, 'active'),
+(29, 30, 5, 'Pembuatan Video Explainer Produk Animasi 2D', 'pembuatan-video-explainer-produk-animasi-2d-29', 'Layanan Pembuatan Video Explainer Produk Animasi 2D dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 850000.00, 6, NULL, 'active'),
+(30, 31, 22, 'Desain Infografis Laporan Tahunan & Media Sosial', 'desain-infografis-laporan-tahunan-dan-media-sosial-30', 'Layanan Desain Infografis Laporan Tahunan & Media Sosial dikerjakan profesional sesuai kebutuhan proyek Anda. Termasuk diskusi kebutuhan, update progres berkala, preview hasil kerja, dan maksimal 2 kali revisi minor sesuai Agreement Form.', 400000.00, 3, NULL, 'active');
+
+INSERT INTO portfolios (id, freelancer_id, title, description, image_path, project_url) VALUES
+(1, 2, 'Proyek Portofolio #01 — Nadia Aulia', 'Contoh hasil pekerjaan nyata di bidang Brand & Visual Identity Designer dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-1.svg', NULL),
+(2, 3, 'Proyek Portofolio #02 — Rafiq Muzayyan', 'Contoh hasil pekerjaan nyata di bidang Full-Stack Web Developer dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-3.svg', NULL),
+(3, 4, 'Proyek Portofolio #03 — Melgi Darista', 'Contoh hasil pekerjaan nyata di bidang UI/UX Product Designer dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-1.svg', NULL),
+(4, 5, 'Proyek Portofolio #04 — Mamduh Alfarizi', 'Contoh hasil pekerjaan nyata di bidang Web & Payment Integration Developer dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-3.svg', NULL),
+(5, 6, 'Proyek Portofolio #05 — Farhan Pratama', 'Contoh hasil pekerjaan nyata di bidang Frontend & Landing Page Specialist dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-1.svg', NULL),
+(6, 7, 'Proyek Portofolio #06 — Siti Rahmawati', 'Contoh hasil pekerjaan nyata di bidang Logo & Packaging Designer dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-3.svg', NULL),
+(7, 8, 'Proyek Portofolio #07 — Rizky Ramadhan', 'Contoh hasil pekerjaan nyata di bidang Motion Graphics & Video Editor dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-1.svg', NULL),
+(8, 9, 'Proyek Portofolio #08 — Putri Maharani', 'Contoh hasil pekerjaan nyata di bidang SEO & Conversion Copywriter dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-3.svg', NULL),
+(9, 10, 'Proyek Portofolio #09 — Dimas Saputra', 'Contoh hasil pekerjaan nyata di bidang PHP & Laravel Developer dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-1.svg', NULL),
+(10, 11, 'Proyek Portofolio #10 — Aulia Khairunnisa', 'Contoh hasil pekerjaan nyata di bidang Social Media Visual Designer dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-3.svg', NULL),
+(11, 12, 'Proyek Portofolio #11 — Fajar Nugroho', 'Contoh hasil pekerjaan nyata di bidang Mobile App UI Designer dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-1.svg', NULL),
+(12, 13, 'Proyek Portofolio #12 — Intan Permata', 'Contoh hasil pekerjaan nyata di bidang Illustration & Mascot Artist dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-3.svg', NULL),
+(13, 14, 'Proyek Portofolio #13 — Bagas Mahendra', 'Contoh hasil pekerjaan nyata di bidang Digital Marketing & SEO Strategist dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-1.svg', NULL),
+(14, 15, 'Proyek Portofolio #14 — Dewi Lestari', 'Contoh hasil pekerjaan nyata di bidang Editorial & Book Layout Designer dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-3.svg', NULL),
+(15, 16, 'Proyek Portofolio #15 — Ilham Kurniawan', 'Contoh hasil pekerjaan nyata di bidang Data Visualization & Dashboard Dev dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-1.svg', NULL),
+(16, 17, 'Proyek Portofolio #16 — Nabila Azzahra', 'Contoh hasil pekerjaan nyata di bidang Instagram & TikTok Content Designer dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-3.svg', NULL),
+(17, 18, 'Proyek Portofolio #17 — Arif Hidayat', 'Contoh hasil pekerjaan nyata di bidang REST API & Database Engineer dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-1.svg', NULL),
+(18, 19, 'Proyek Portofolio #18 — Citra Kusuma', 'Contoh hasil pekerjaan nyata di bidang Product Photography Retoucher dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-3.svg', NULL),
+(19, 20, 'Proyek Portofolio #19 — Hendra Wijaya', 'Contoh hasil pekerjaan nyata di bidang 3D Mockup & Architectural Visualizer dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-1.svg', NULL),
+(20, 21, 'Proyek Portofolio #20 — Tiara Anjani', 'Contoh hasil pekerjaan nyata di bidang Voice Over & Audio Editor dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-3.svg', NULL),
+(21, 22, 'Proyek Portofolio #21 — Yusuf Mansyur', 'Contoh hasil pekerjaan nyata di bidang WordPress & WooCommerce Developer dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-1.svg', NULL),
+(22, 23, 'Proyek Portofolio #22 — Kartika Sari', 'Contoh hasil pekerjaan nyata di bidang Corporate Video & Reels Editor dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-3.svg', NULL),
+(23, 24, 'Proyek Portofolio #23 — Rehan Firdaus', 'Contoh hasil pekerjaan nyata di bidang Meta & Google Ads Specialist dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-1.svg', NULL),
+(24, 25, 'Proyek Portofolio #24 — Laila Safitri', 'Contoh hasil pekerjaan nyata di bidang Indonesian-English Technical Translator dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-3.svg', NULL),
+(25, 26, 'Proyek Portofolio #25 — Tegar Prakoso', 'Contoh hasil pekerjaan nyata di bidang Flutter & Cross-Platform Developer dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-1.svg', NULL),
+(26, 27, 'Proyek Portofolio #26 — Maya Puspita', 'Contoh hasil pekerjaan nyata di bidang Label & Box Packaging Designer dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-3.svg', NULL),
+(27, 28, 'Proyek Portofolio #27 — Alif Maulana', 'Contoh hasil pekerjaan nyata di bidang Web Performance & Security Auditor dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-1.svg', NULL),
+(28, 29, 'Proyek Portofolio #28 — Zahra Salsabila', 'Contoh hasil pekerjaan nyata di bidang Pitch Deck & Presentation Designer dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-3.svg', NULL),
+(29, 30, 'Proyek Portofolio #29 — Kevin Gunawan', 'Contoh hasil pekerjaan nyata di bidang Explainer Video Producer dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-1.svg', NULL),
+(30, 31, 'Proyek Portofolio #30 — Dina Oktaviani', 'Contoh hasil pekerjaan nyata di bidang Virtual Assistant & Data Entry Pro dengan standar kualitas produksi dan kepuasan klien tinggi.', 'assets/images/portfolio/portfolio-3.svg', NULL);
+
+INSERT INTO payment_channels (id, code, name, channel_type, bank_code, va_prefix, instructions, is_active) VALUES
+(1, 'va_bca', 'BCA Virtual Account', 'virtual_account', 'BCA', '39010', 'Buka aplikasi m-Banking BCA > pilih menu Virtual Account > masukkan Nomor VA > periksa nominal tagihan lalu konfirmasi pembayaran.', 1),
+(2, 'va_mandiri', 'Mandiri Virtual Account', 'virtual_account', 'MANDIRI', '89010', 'Buka aplikasi m-Banking MANDIRI > pilih menu Virtual Account > masukkan Nomor VA > periksa nominal tagihan lalu konfirmasi pembayaran.', 1),
+(3, 'va_bri', 'BRI Virtual Account', 'virtual_account', 'BRI', '26210', 'Buka aplikasi m-Banking BRI > pilih menu Virtual Account > masukkan Nomor VA > periksa nominal tagihan lalu konfirmasi pembayaran.', 1),
+(4, 'va_bni', 'BNI Virtual Account', 'virtual_account', 'BNI', '88010', 'Buka aplikasi m-Banking BNI > pilih menu Virtual Account > masukkan Nomor VA > periksa nominal tagihan lalu konfirmasi pembayaran.', 1),
+(5, 'va_bsi', 'BSI Virtual Account', 'virtual_account', 'BSI', '90010', 'Buka aplikasi m-Banking BSI > pilih menu Virtual Account > masukkan Nomor VA > periksa nominal tagihan lalu konfirmasi pembayaran.', 1),
+(6, 'qris', 'QRIS (E-Wallet & m-Banking)', 'qris', 'QRIS', NULL, 'Buka aplikasi E-Wallet atau m-Banking > pilih Scan QRIS > arahkan ke kode QR dan konfirmasi pembayaran.', 1),
+(7, 'va_permata', 'Permata Virtual Account', 'virtual_account', 'PERMATA', '85610', 'Buka aplikasi m-Banking PERMATA > pilih menu Virtual Account > masukkan Nomor VA > periksa nominal tagihan lalu konfirmasi pembayaran.', 1),
+(8, 'va_cimb', 'CIMB Niaga Virtual Account', 'virtual_account', 'CIMB', '80590', 'Buka aplikasi m-Banking CIMB > pilih menu Virtual Account > masukkan Nomor VA > periksa nominal tagihan lalu konfirmasi pembayaran.', 1),
+(9, 'va_danamon', 'Danamon Virtual Account', 'virtual_account', 'DANAMON', '79150', 'Buka aplikasi m-Banking DANAMON > pilih menu Virtual Account > masukkan Nomor VA > periksa nominal tagihan lalu konfirmasi pembayaran.', 1),
+(10, 'va_btn', 'BTN Virtual Account', 'virtual_account', 'BTN', '86010', 'Buka aplikasi m-Banking BTN > pilih menu Virtual Account > masukkan Nomor VA > periksa nominal tagihan lalu konfirmasi pembayaran.', 1),
+(11, 'va_ocbc', 'OCBC NISP Virtual Account', 'virtual_account', 'OCBC', '87010', 'Buka aplikasi m-Banking OCBC > pilih menu Virtual Account > masukkan Nomor VA > periksa nominal tagihan lalu konfirmasi pembayaran.', 1),
+(12, 'va_maybank', 'Maybank Virtual Account', 'virtual_account', 'MAYBANK', '78120', 'Buka aplikasi m-Banking MAYBANK > pilih menu Virtual Account > masukkan Nomor VA > periksa nominal tagihan lalu konfirmasi pembayaran.', 1),
+(13, 'va_panin', 'Panin Bank Virtual Account', 'virtual_account', 'PANIN', '81910', 'Buka aplikasi m-Banking PANIN > pilih menu Virtual Account > masukkan Nomor VA > periksa nominal tagihan lalu konfirmasi pembayaran.', 1),
+(14, 'va_bjb', 'Bank BJB Virtual Account', 'virtual_account', 'BJB', '81100', 'Buka aplikasi m-Banking BJB > pilih menu Virtual Account > masukkan Nomor VA > periksa nominal tagihan lalu konfirmasi pembayaran.', 1),
+(15, 'va_aceh', 'Bank Aceh Syariah VA', 'virtual_account', 'BACEH', '81160', 'Buka aplikasi m-Banking BACEH > pilih menu Virtual Account > masukkan Nomor VA > periksa nominal tagihan lalu konfirmasi pembayaran.', 1),
+(16, 'va_sumut', 'Bank Sumut Virtual Account', 'virtual_account', 'BSUMUT', '81170', 'Buka aplikasi m-Banking BSUMUT > pilih menu Virtual Account > masukkan Nomor VA > periksa nominal tagihan lalu konfirmasi pembayaran.', 1),
+(17, 'va_dki', 'Bank DKI Virtual Account', 'virtual_account', 'BDKI', '81110', 'Buka aplikasi m-Banking BDKI > pilih menu Virtual Account > masukkan Nomor VA > periksa nominal tagihan lalu konfirmasi pembayaran.', 1),
+(18, 'va_jateng', 'Bank Jateng Virtual Account', 'virtual_account', 'BJATENG', '81130', 'Buka aplikasi m-Banking BJATENG > pilih menu Virtual Account > masukkan Nomor VA > periksa nominal tagihan lalu konfirmasi pembayaran.', 1),
+(19, 'va_jatim', 'Bank Jatim Virtual Account', 'virtual_account', 'BJATIM', '81140', 'Buka aplikasi m-Banking BJATIM > pilih menu Virtual Account > masukkan Nomor VA > periksa nominal tagihan lalu konfirmasi pembayaran.', 1),
+(20, 'va_mega', 'Bank Mega Virtual Account', 'virtual_account', 'MEGA', '84260', 'Buka aplikasi m-Banking MEGA > pilih menu Virtual Account > masukkan Nomor VA > periksa nominal tagihan lalu konfirmasi pembayaran.', 1),
+(21, 'va_muamalat', 'Bank Muamalat Virtual Account', 'virtual_account', 'MUAMALAT', '81470', 'Buka aplikasi m-Banking MUAMALAT > pilih menu Virtual Account > masukkan Nomor VA > periksa nominal tagihan lalu konfirmasi pembayaran.', 1),
+(22, 'va_sinarmas', 'Bank Sinarmas Virtual Account', 'virtual_account', 'SINARMAS', '81530', 'Buka aplikasi m-Banking SINARMAS > pilih menu Virtual Account > masukkan Nomor VA > periksa nominal tagihan lalu konfirmasi pembayaran.', 1),
+(23, 'va_seabank', 'SeaBank Virtual Account', 'virtual_account', 'SEABANK', '78220', 'Buka aplikasi m-Banking SEABANK > pilih menu Virtual Account > masukkan Nomor VA > periksa nominal tagihan lalu konfirmasi pembayaran.', 1),
+(24, 'va_jago', 'Bank Jago Virtual Account', 'virtual_account', 'JAGO', '78540', 'Buka aplikasi m-Banking JAGO > pilih menu Virtual Account > masukkan Nomor VA > periksa nominal tagihan lalu konfirmasi pembayaran.', 1),
+(25, 'va_jenius', 'Jenius BTPN Virtual Account', 'virtual_account', 'BTPN', '82130', 'Buka aplikasi m-Banking BTPN > pilih menu Virtual Account > masukkan Nomor VA > periksa nominal tagihan lalu konfirmasi pembayaran.', 1),
+(26, 'qris_gopay', 'QRIS GoPay', 'qris', 'GOPAY', NULL, 'Buka aplikasi E-Wallet atau m-Banking > pilih Scan QRIS > arahkan ke kode QR dan konfirmasi pembayaran.', 0),
+(27, 'qris_ovo', 'QRIS OVO', 'qris', 'OVO', NULL, 'Buka aplikasi E-Wallet atau m-Banking > pilih Scan QRIS > arahkan ke kode QR dan konfirmasi pembayaran.', 0),
+(28, 'qris_dana', 'QRIS DANA', 'qris', 'DANA', NULL, 'Buka aplikasi E-Wallet atau m-Banking > pilih Scan QRIS > arahkan ke kode QR dan konfirmasi pembayaran.', 0),
+(29, 'qris_shopeepay', 'QRIS ShopeePay', 'qris', 'SHOPEEPAY', NULL, 'Buka aplikasi E-Wallet atau m-Banking > pilih Scan QRIS > arahkan ke kode QR dan konfirmasi pembayaran.', 0),
+(30, 'manual_bca', 'Transfer Manual Bank BCA', 'manual_transfer', 'BCA', NULL, 'Transfer ke rekening resmi platform lalu unggah bukti transfer untuk diverifikasi Admin.', 0);
+
+INSERT INTO orders (id, order_code, client_id, freelancer_id, service_id, service_title, requirements, status, work_started_at, work_deadline_at, client_approval_due_at, completed_at, cancelled_at, cancellation_type, cancellation_requested_by, cancellation_reason, cancellation_status, cancellation_decided_by, cancellation_decision_note, cancellation_requested_at, cancellation_decided_at, created_at) VALUES
+(1, 'FH-2026-0001', 32, 3, 1, 'Pembuatan Website Landing Page Bisnis Responsif', 'Kebutuhan proyek #01 untuk layanan Pembuatan Website Landing Page Bisnis Responsif dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-01 15:00:00', '2026-11-06 15:00:00', NULL, '2026-11-05 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-01 09:00:00'),
+(2, 'FH-2026-0002', 32, 2, 2, 'Desain Logo Profesional & Panduan Identitas Brand', 'Kebutuhan proyek #02 untuk layanan Desain Logo Profesional & Panduan Identitas Brand dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-02 15:00:00', '2026-11-06 15:00:00', NULL, '2026-11-05 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-02 09:00:00'),
+(3, 'FH-2026-0003', 32, 4, 3, 'Desain UI/UX Aplikasi Mobile & Web Interaktif', 'Kebutuhan proyek #03 untuk layanan Desain UI/UX Aplikasi Mobile & Web Interaktif dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-03 15:00:00', '2026-11-09 15:00:00', NULL, '2026-11-08 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-03 09:00:00'),
+(4, 'FH-2026-0004', 32, 5, 4, 'Integrasi Website PHP Native & Sistem Pembayaran', 'Kebutuhan proyek #04 untuk layanan Integrasi Website PHP Native & Sistem Pembayaran dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-04 15:00:00', '2026-11-11 15:00:00', NULL, '2026-11-10 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-04 09:00:00'),
+(5, 'FH-2026-0005', 32, 6, 5, 'Pembuatan Company Profile Modern Mobile-Friendly', 'Kebutuhan proyek #05 untuk layanan Pembuatan Company Profile Modern Mobile-Friendly dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-05 15:00:00', '2026-11-10 15:00:00', NULL, '2026-11-09 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-05 09:00:00'),
+(6, 'FH-2026-0006', 32, 7, 6, 'Desain Kemasan Produk UMKM Siap Cetak', 'Kebutuhan proyek #06 untuk layanan Desain Kemasan Produk UMKM Siap Cetak dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-06 15:00:00', '2026-11-10 15:00:00', NULL, '2026-11-09 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-06 09:00:00'),
+(7, 'FH-2026-0007', 32, 8, 7, 'Video Promosi Motion Graphics 60 Detik', 'Kebutuhan proyek #07 untuk layanan Video Promosi Motion Graphics 60 Detik dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-07 15:00:00', '2026-11-12 15:00:00', NULL, '2026-11-11 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-07 09:00:00'),
+(8, 'FH-2026-0008', 32, 9, 8, 'Penulisan Artikel SEO & Copywriting Landing Page', 'Kebutuhan proyek #08 untuk layanan Penulisan Artikel SEO & Copywriting Landing Page dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-08 15:00:00', '2026-11-11 15:00:00', NULL, '2026-11-10 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-08 09:00:00'),
+(9, 'FH-2026-0009', 32, 10, 9, 'Pembuatan Sistem Informasi Berbasis Web & MySQL', 'Kebutuhan proyek #09 untuk layanan Pembuatan Sistem Informasi Berbasis Web & MySQL dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-09 15:00:00', '2026-11-19 15:00:00', NULL, '2026-11-18 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-09 09:00:00'),
+(10, 'FH-2026-0010', 32, 11, 10, 'Paket 15 Desain Feed & Story Instagram Bisnis', 'Kebutuhan proyek #10 untuk layanan Paket 15 Desain Feed & Story Instagram Bisnis dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-10 15:00:00', '2026-11-14 15:00:00', NULL, '2026-11-13 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-10 09:00:00'),
+(11, 'FH-2026-0011', 21, 12, 11, 'Prototipe Aplikasi Android & iOS di Figma', 'Kebutuhan proyek #11 untuk layanan Prototipe Aplikasi Android & iOS di Figma dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-11 15:00:00', '2026-11-16 15:00:00', NULL, '2026-11-15 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-11 09:00:00'),
+(12, 'FH-2026-0012', 22, 13, 12, 'Ilustrasi Karakter Maskot Brand Custom', 'Kebutuhan proyek #12 untuk layanan Ilustrasi Karakter Maskot Brand Custom dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-12 15:00:00', '2026-11-17 15:00:00', NULL, '2026-11-16 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-12 09:00:00'),
+(13, 'FH-2026-0013', 23, 14, 13, 'Audit & Optimasi SEO On-Page Website Bisnis', 'Kebutuhan proyek #13 untuk layanan Audit & Optimasi SEO On-Page Website Bisnis dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-13 15:00:00', '2026-11-17 15:00:00', NULL, '2026-11-16 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-13 09:00:00'),
+(14, 'FH-2026-0014', 24, 15, 14, 'Layout Buku, E-Book & Majalah Digital Profesional', 'Kebutuhan proyek #14 untuk layanan Layout Buku, E-Book & Majalah Digital Profesional dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-14 15:00:00', '2026-11-19 15:00:00', NULL, '2026-11-18 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-14 09:00:00'),
+(15, 'FH-2026-0015', 25, 16, 15, 'Pembuatan Dashboard Analitik & Visualisasi Data', 'Kebutuhan proyek #15 untuk layanan Pembuatan Dashboard Analitik & Visualisasi Data dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-15 15:00:00', '2026-11-21 15:00:00', NULL, '2026-11-20 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-15 09:00:00'),
+(16, 'FH-2026-0016', 26, 17, 16, 'Template Konten Sosial Media Canva & PSD', 'Kebutuhan proyek #16 untuk layanan Template Konten Sosial Media Canva & PSD dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-16 15:00:00', '2026-11-19 15:00:00', NULL, '2026-11-18 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-16 09:00:00'),
+(17, 'FH-2026-0017', 27, 18, 17, 'Pengembangan REST API & Optimasi Query Database', 'Kebutuhan proyek #17 untuk layanan Pengembangan REST API & Optimasi Query Database dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-17 15:00:00', '2026-11-23 15:00:00', NULL, '2026-11-22 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-17 09:00:00'),
+(18, 'FH-2026-0018', 28, 19, 18, 'Retouching & Editing Foto Katalog Produk E-Commerce', 'Kebutuhan proyek #18 untuk layanan Retouching & Editing Foto Katalog Produk E-Commerce dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-18 15:00:00', '2026-11-20 15:00:00', NULL, '2026-11-19 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-18 09:00:00'),
+(19, 'FH-2026-0019', 29, 20, 19, 'Render 3D Mockup Produk & Kemasan Realistis', 'Kebutuhan proyek #19 untuk layanan Render 3D Mockup Produk & Kemasan Realistis dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-19 15:00:00', '2026-11-24 15:00:00', NULL, '2026-11-23 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-19 09:00:00'),
+(20, 'FH-2026-0020', 20, 21, 20, 'Rekaman Voice Over Iklan & Video Company Profile', 'Kebutuhan proyek #20 untuk layanan Rekaman Voice Over Iklan & Video Company Profile dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-20 15:00:00', '2026-11-22 15:00:00', NULL, '2026-11-21 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-20 09:00:00'),
+(21, 'FH-2026-0021', 21, 22, 21, 'Pembuatan Toko Online WordPress WooCommerce', 'Kebutuhan proyek #21 untuk layanan Pembuatan Toko Online WordPress WooCommerce dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-21 15:00:00', '2026-11-28 15:00:00', NULL, '2026-11-27 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-21 09:00:00'),
+(22, 'FH-2026-0022', 22, 23, 22, 'Editing Video Reels, TikTok & YouTube Shorts', 'Kebutuhan proyek #22 untuk layanan Editing Video Reels, TikTok & YouTube Shorts dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-22 15:00:00', '2026-11-25 15:00:00', NULL, '2026-11-24 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-22 09:00:00'),
+(23, 'FH-2026-0023', 23, 24, 23, 'Setup Kampanye Iklan Meta Ads & Google Ads', 'Kebutuhan proyek #23 untuk layanan Setup Kampanye Iklan Meta Ads & Google Ads dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-23 15:00:00', '2026-11-27 15:00:00', NULL, '2026-11-26 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-23 09:00:00'),
+(24, 'FH-2026-0024', 24, 25, 24, 'Penerjemahan Dokumen Bisnis Indonesia-Inggris', 'Kebutuhan proyek #24 untuk layanan Penerjemahan Dokumen Bisnis Indonesia-Inggris dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-24 15:00:00', '2026-11-27 15:00:00', NULL, '2026-11-26 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-24 09:00:00'),
+(25, 'FH-2026-0025', 25, 26, 25, 'Pengembangan Aplikasi Mobile Flutter MVP', 'Kebutuhan proyek #25 untuk layanan Pengembangan Aplikasi Mobile Flutter MVP dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-25 15:00:00', '2026-12-07 15:00:00', NULL, '2026-12-06 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-25 09:00:00'),
+(26, 'FH-2026-0026', 26, 27, 26, 'Desain Stiker Label & Box Makanan Minuman', 'Kebutuhan proyek #26 untuk layanan Desain Stiker Label & Box Makanan Minuman dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-26 15:00:00', '2026-11-29 15:00:00', NULL, '2026-11-28 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-26 09:00:00'),
+(27, 'FH-2026-0027', 27, 28, 27, 'Optimasi Kecepatan & Audit Keamanan Website', 'Kebutuhan proyek #27 untuk layanan Optimasi Kecepatan & Audit Keamanan Website dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-27 15:00:00', '2026-12-01 15:00:00', NULL, '2026-11-30 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-27 09:00:00'),
+(28, 'FH-2026-0028', 28, 29, 28, 'Desain Pitch Deck Startup & Presentasi Bisnis', 'Kebutuhan proyek #28 untuk layanan Desain Pitch Deck Startup & Presentasi Bisnis dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-28 15:00:00', '2026-12-02 15:00:00', NULL, '2026-12-01 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-28 09:00:00'),
+(29, 'FH-2026-0029', 29, 30, 29, 'Pembuatan Video Explainer Produk Animasi 2D', 'Kebutuhan proyek #29 untuk layanan Pembuatan Video Explainer Produk Animasi 2D dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-29 15:00:00', '2026-12-05 15:00:00', NULL, '2026-12-04 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-29 09:00:00'),
+(30, 'FH-2026-0030', 20, 31, 30, 'Desain Infografis Laporan Tahunan & Media Sosial', 'Kebutuhan proyek #30 untuk layanan Desain Infografis Laporan Tahunan & Media Sosial dengan hasil rapi dan siap digunakan.', 'completed', '2026-11-30 15:00:00', '2026-12-03 15:00:00', NULL, '2026-12-02 19:00:00', NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-30 09:00:00'),
+(31, 'FH-2026-0031', 32, 3, 1, 'Pembuatan Website Landing Page Bisnis Responsif', 'Permintaan proyek #31 (Pembuatan Website Landing Page Bisnis Responsif) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-11-21 14:00:00', '2026-11-26 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-21 09:00:00'),
+(32, 'FH-2026-0032', 32, 2, 2, 'Desain Logo Profesional & Panduan Identitas Brand', 'Permintaan proyek #32 (Desain Logo Profesional & Panduan Identitas Brand) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-11-21 14:00:00', '2026-11-25 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-21 09:00:00'),
+(33, 'FH-2026-0033', 32, 4, 3, 'Desain UI/UX Aplikasi Mobile & Web Interaktif', 'Permintaan proyek #33 (Desain UI/UX Aplikasi Mobile & Web Interaktif) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-11-22 14:00:00', '2026-11-28 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-22 09:00:00'),
+(34, 'FH-2026-0034', 32, 5, 4, 'Integrasi Website PHP Native & Sistem Pembayaran', 'Permintaan proyek #34 (Integrasi Website PHP Native & Sistem Pembayaran) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-11-22 14:00:00', '2026-11-29 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-22 09:00:00'),
+(35, 'FH-2026-0035', 32, 6, 5, 'Pembuatan Company Profile Modern Mobile-Friendly', 'Permintaan proyek #35 (Pembuatan Company Profile Modern Mobile-Friendly) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-11-23 14:00:00', '2026-11-28 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-23 09:00:00'),
+(36, 'FH-2026-0036', 24, 7, 6, 'Desain Kemasan Produk UMKM Siap Cetak', 'Permintaan proyek #36 (Desain Kemasan Produk UMKM Siap Cetak) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-11-23 14:00:00', '2026-11-27 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-23 09:00:00'),
+(37, 'FH-2026-0037', 25, 8, 7, 'Video Promosi Motion Graphics 60 Detik', 'Permintaan proyek #37 (Video Promosi Motion Graphics 60 Detik) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-11-24 14:00:00', '2026-11-29 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-24 09:00:00'),
+(38, 'FH-2026-0038', 26, 9, 8, 'Penulisan Artikel SEO & Copywriting Landing Page', 'Permintaan proyek #38 (Penulisan Artikel SEO & Copywriting Landing Page) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-11-24 14:00:00', '2026-11-27 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-24 09:00:00'),
+(39, 'FH-2026-0039', 27, 10, 9, 'Pembuatan Sistem Informasi Berbasis Web & MySQL', 'Permintaan proyek #39 (Pembuatan Sistem Informasi Berbasis Web & MySQL) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-11-25 14:00:00', '2026-12-05 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-25 09:00:00'),
+(40, 'FH-2026-0040', 18, 11, 10, 'Paket 15 Desain Feed & Story Instagram Bisnis', 'Permintaan proyek #40 (Paket 15 Desain Feed & Story Instagram Bisnis) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-11-25 14:00:00', '2026-11-29 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-25 09:00:00'),
+(41, 'FH-2026-0041', 19, 12, 11, 'Prototipe Aplikasi Android & iOS di Figma', 'Permintaan proyek #41 (Prototipe Aplikasi Android & iOS di Figma) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-11-26 14:00:00', '2026-12-01 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-26 09:00:00'),
+(42, 'FH-2026-0042', 20, 13, 12, 'Ilustrasi Karakter Maskot Brand Custom', 'Permintaan proyek #42 (Ilustrasi Karakter Maskot Brand Custom) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-11-26 14:00:00', '2026-12-01 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-26 09:00:00'),
+(43, 'FH-2026-0043', 21, 14, 13, 'Audit & Optimasi SEO On-Page Website Bisnis', 'Permintaan proyek #43 (Audit & Optimasi SEO On-Page Website Bisnis) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-11-27 14:00:00', '2026-12-01 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-27 09:00:00'),
+(44, 'FH-2026-0044', 22, 15, 14, 'Layout Buku, E-Book & Majalah Digital Profesional', 'Permintaan proyek #44 (Layout Buku, E-Book & Majalah Digital Profesional) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-11-27 14:00:00', '2026-12-02 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-27 09:00:00'),
+(45, 'FH-2026-0045', 23, 16, 15, 'Pembuatan Dashboard Analitik & Visualisasi Data', 'Permintaan proyek #45 (Pembuatan Dashboard Analitik & Visualisasi Data) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-11-28 14:00:00', '2026-12-04 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-28 09:00:00'),
+(46, 'FH-2026-0046', 24, 17, 16, 'Template Konten Sosial Media Canva & PSD', 'Permintaan proyek #46 (Template Konten Sosial Media Canva & PSD) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-11-28 14:00:00', '2026-12-01 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-28 09:00:00'),
+(47, 'FH-2026-0047', 25, 18, 17, 'Pengembangan REST API & Optimasi Query Database', 'Permintaan proyek #47 (Pengembangan REST API & Optimasi Query Database) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-11-29 14:00:00', '2026-12-05 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-29 09:00:00'),
+(48, 'FH-2026-0048', 26, 19, 18, 'Retouching & Editing Foto Katalog Produk E-Commerce', 'Permintaan proyek #48 (Retouching & Editing Foto Katalog Produk E-Commerce) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-11-29 14:00:00', '2026-12-01 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-29 09:00:00'),
+(49, 'FH-2026-0049', 27, 20, 19, 'Render 3D Mockup Produk & Kemasan Realistis', 'Permintaan proyek #49 (Render 3D Mockup Produk & Kemasan Realistis) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-11-30 14:00:00', '2026-12-05 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-30 09:00:00'),
+(50, 'FH-2026-0050', 18, 21, 20, 'Rekaman Voice Over Iklan & Video Company Profile', 'Permintaan proyek #50 (Rekaman Voice Over Iklan & Video Company Profile) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-11-30 14:00:00', '2026-12-02 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-11-30 09:00:00'),
+(51, 'FH-2026-0051', 19, 22, 21, 'Pembuatan Toko Online WordPress WooCommerce', 'Permintaan proyek #51 (Pembuatan Toko Online WordPress WooCommerce) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-12-01 14:00:00', '2026-12-08 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-12-01 09:00:00'),
+(52, 'FH-2026-0052', 20, 23, 22, 'Editing Video Reels, TikTok & YouTube Shorts', 'Permintaan proyek #52 (Editing Video Reels, TikTok & YouTube Shorts) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-12-01 14:00:00', '2026-12-04 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-12-01 09:00:00'),
+(53, 'FH-2026-0053', 21, 24, 23, 'Setup Kampanye Iklan Meta Ads & Google Ads', 'Permintaan proyek #53 (Setup Kampanye Iklan Meta Ads & Google Ads) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-12-02 14:00:00', '2026-12-06 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-12-02 09:00:00'),
+(54, 'FH-2026-0054', 22, 25, 24, 'Penerjemahan Dokumen Bisnis Indonesia-Inggris', 'Permintaan proyek #54 (Penerjemahan Dokumen Bisnis Indonesia-Inggris) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-12-02 14:00:00', '2026-12-05 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-12-02 09:00:00'),
+(55, 'FH-2026-0055', 23, 26, 25, 'Pengembangan Aplikasi Mobile Flutter MVP', 'Permintaan proyek #55 (Pengembangan Aplikasi Mobile Flutter MVP) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-12-03 14:00:00', '2026-12-15 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-12-03 09:00:00'),
+(56, 'FH-2026-0056', 24, 27, 26, 'Desain Stiker Label & Box Makanan Minuman', 'Permintaan proyek #56 (Desain Stiker Label & Box Makanan Minuman) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-12-03 14:00:00', '2026-12-06 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-12-03 09:00:00'),
+(57, 'FH-2026-0057', 25, 28, 27, 'Optimasi Kecepatan & Audit Keamanan Website', 'Permintaan proyek #57 (Optimasi Kecepatan & Audit Keamanan Website) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-12-04 14:00:00', '2026-12-08 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-12-04 09:00:00'),
+(58, 'FH-2026-0058', 26, 29, 28, 'Desain Pitch Deck Startup & Presentasi Bisnis', 'Permintaan proyek #58 (Desain Pitch Deck Startup & Presentasi Bisnis) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-12-04 14:00:00', '2026-12-08 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-12-04 09:00:00'),
+(59, 'FH-2026-0059', 27, 30, 29, 'Pembuatan Video Explainer Produk Animasi 2D', 'Permintaan proyek #59 (Pembuatan Video Explainer Produk Animasi 2D) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-12-05 14:00:00', '2026-12-11 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-12-05 09:00:00'),
+(60, 'FH-2026-0060', 18, 31, 30, 'Desain Infografis Laporan Tahunan & Media Sosial', 'Permintaan proyek #60 (Desain Infografis Laporan Tahunan & Media Sosial) dengan target selesai sesuai ruang lingkup Agreement.', 'disputed', '2026-12-05 14:00:00', '2026-12-08 14:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-12-05 09:00:00'),
+(61, 'FH-2026-0061', 32, 3, 1, 'Pembuatan Website Landing Page Bisnis Responsif', 'Landing page katering sehat 5 section + tombol WhatsApp.', 'negotiation', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-12-10 15:00:00'),
+(62, 'FH-2026-0062', 32, 3, 1, 'Pembuatan Website Landing Page Bisnis Responsif', 'Landing page klinik gigi modern dengan jadwal dokter.', 'waiting_agreement', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-12-10 21:00:00'),
+(63, 'FH-2026-0063', 32, 3, 1, 'Pembuatan Website Landing Page Bisnis Responsif', 'Landing page kursus bahasa Inggris siap demo VA BCA.', 'awaiting_dp_payment', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-12-11 03:00:00'),
+(64, 'FH-2026-0064', 32, 3, 1, 'Pembuatan Website Landing Page Bisnis Responsif', 'Landing page jasa ekspedisi lokal (bukti DP menunggu Admin).', 'dp_verification', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-12-11 09:00:00'),
+(65, 'FH-2026-0065', 32, 3, 1, 'Pembuatan Website Landing Page Bisnis Responsif', 'Landing page produk kopi kemasan siap seduh.', 'in_progress', '2026-12-12 03:00:00', '2026-12-17 03:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-12-11 15:00:00'),
+(66, 'FH-2026-0066', 32, 3, 1, 'Pembuatan Website Landing Page Bisnis Responsif', 'Landing page studio fotografi pernikahan.', 'preview_submitted', '2026-12-12 09:00:00', '2026-12-17 09:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-12-11 21:00:00'),
+(67, 'FH-2026-0067', 32, 3, 1, 'Pembuatan Website Landing Page Bisnis Responsif', 'Landing page properti perumahan minimalis siap demo QRIS.', 'awaiting_final_payment', '2026-12-12 15:00:00', '2026-12-17 15:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-12-12 03:00:00'),
+(68, 'FH-2026-0068', 32, 3, 1, 'Pembuatan Website Landing Page Bisnis Responsif', 'Landing page bengkel panggilan 24 jam (bukti pelunasan pending).', 'final_verification', '2026-12-12 21:00:00', '2026-12-17 21:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-12-12 09:00:00'),
+(69, 'FH-2026-0069', 32, 3, 1, 'Pembuatan Website Landing Page Bisnis Responsif', 'Landing page aplikasi kasir UMKM (final deliverable terkirim).', 'awaiting_client_approval', '2026-12-13 03:00:00', '2026-12-18 03:00:00', '2026-12-18 12:00:00', NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-12-12 15:00:00'),
+(70, 'FH-2026-0070', 32, 3, 1, 'Pembuatan Website Landing Page Bisnis Responsif', 'Landing page jasa interior rumah minimalis (revisi minor #1).', 'revision_requested', '2026-12-13 09:00:00', '2026-12-18 09:00:00', NULL, NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL, NULL, '2026-12-12 21:00:00');
+
+INSERT INTO agreements (id, order_id, version_no, scope_description, deliverables_description, terms, total_amount, dp_amount, remaining_amount, estimated_duration_days, status, sent_at, expires_at, responded_at, approved_at) VALUES
+(1, 1, 1, 'Ruang lingkup pengerjaan Pembuatan Website Landing Page Bisnis Responsif sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 750000.00, 375000.00, 375000.00, 5, 'approved', '2026-11-02 18:00:00', NULL, '2026-11-02 20:00:00', '2026-11-02 20:00:00'),
+(2, 2, 1, 'Ruang lingkup pengerjaan Desain Logo Profesional & Panduan Identitas Brand sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 450000.00, 225000.00, 225000.00, 4, 'approved', '2026-11-03 02:00:00', NULL, '2026-11-03 04:00:00', '2026-11-03 04:00:00'),
+(3, 3, 1, 'Ruang lingkup pengerjaan Desain UI/UX Aplikasi Mobile & Web Interaktif sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 900000.00, 450000.00, 450000.00, 6, 'approved', '2026-11-03 10:00:00', NULL, '2026-11-03 12:00:00', '2026-11-03 12:00:00'),
+(4, 4, 1, 'Ruang lingkup pengerjaan Integrasi Website PHP Native & Sistem Pembayaran sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 1200000.00, 600000.00, 600000.00, 7, 'approved', '2026-11-03 18:00:00', NULL, '2026-11-03 20:00:00', '2026-11-03 20:00:00'),
+(5, 5, 1, 'Ruang lingkup pengerjaan Pembuatan Company Profile Modern Mobile-Friendly sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 850000.00, 425000.00, 425000.00, 5, 'approved', '2026-11-04 02:00:00', NULL, '2026-11-04 04:00:00', '2026-11-04 04:00:00'),
+(6, 6, 1, 'Ruang lingkup pengerjaan Desain Kemasan Produk UMKM Siap Cetak sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 500000.00, 250000.00, 250000.00, 4, 'approved', '2026-11-04 10:00:00', NULL, '2026-11-04 12:00:00', '2026-11-04 12:00:00'),
+(7, 7, 1, 'Ruang lingkup pengerjaan Video Promosi Motion Graphics 60 Detik sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 650000.00, 325000.00, 325000.00, 5, 'approved', '2026-11-04 18:00:00', NULL, '2026-11-04 20:00:00', '2026-11-04 20:00:00'),
+(8, 8, 1, 'Ruang lingkup pengerjaan Penulisan Artikel SEO & Copywriting Landing Page sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 300000.00, 150000.00, 150000.00, 3, 'approved', '2026-11-05 02:00:00', NULL, '2026-11-05 04:00:00', '2026-11-05 04:00:00'),
+(9, 9, 1, 'Ruang lingkup pengerjaan Pembuatan Sistem Informasi Berbasis Web & MySQL sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 1500000.00, 750000.00, 750000.00, 10, 'approved', '2026-11-05 10:00:00', NULL, '2026-11-05 12:00:00', '2026-11-05 12:00:00'),
+(10, 10, 1, 'Ruang lingkup pengerjaan Paket 15 Desain Feed & Story Instagram Bisnis sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 400000.00, 200000.00, 200000.00, 4, 'approved', '2026-11-05 18:00:00', NULL, '2026-11-05 20:00:00', '2026-11-05 20:00:00'),
+(11, 11, 1, 'Ruang lingkup pengerjaan Prototipe Aplikasi Android & iOS di Figma sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 800000.00, 400000.00, 400000.00, 5, 'approved', '2026-11-06 02:00:00', NULL, '2026-11-06 04:00:00', '2026-11-06 04:00:00'),
+(12, 12, 1, 'Ruang lingkup pengerjaan Ilustrasi Karakter Maskot Brand Custom sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 550000.00, 275000.00, 275000.00, 5, 'approved', '2026-11-06 10:00:00', NULL, '2026-11-06 12:00:00', '2026-11-06 12:00:00'),
+(13, 13, 1, 'Ruang lingkup pengerjaan Audit & Optimasi SEO On-Page Website Bisnis sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 600000.00, 300000.00, 300000.00, 4, 'approved', '2026-11-06 18:00:00', NULL, '2026-11-06 20:00:00', '2026-11-06 20:00:00'),
+(14, 14, 1, 'Ruang lingkup pengerjaan Layout Buku, E-Book & Majalah Digital Profesional sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 450000.00, 225000.00, 225000.00, 5, 'approved', '2026-11-07 02:00:00', NULL, '2026-11-07 04:00:00', '2026-11-07 04:00:00'),
+(15, 15, 1, 'Ruang lingkup pengerjaan Pembuatan Dashboard Analitik & Visualisasi Data sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 950000.00, 475000.00, 475000.00, 6, 'approved', '2026-11-07 10:00:00', NULL, '2026-11-07 12:00:00', '2026-11-07 12:00:00'),
+(16, 16, 1, 'Ruang lingkup pengerjaan Template Konten Sosial Media Canva & PSD sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 350000.00, 175000.00, 175000.00, 3, 'approved', '2026-11-07 18:00:00', NULL, '2026-11-07 20:00:00', '2026-11-07 20:00:00'),
+(17, 17, 1, 'Ruang lingkup pengerjaan Pengembangan REST API & Optimasi Query Database sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 1100000.00, 550000.00, 550000.00, 6, 'approved', '2026-11-08 02:00:00', NULL, '2026-11-08 04:00:00', '2026-11-08 04:00:00'),
+(18, 18, 1, 'Ruang lingkup pengerjaan Retouching & Editing Foto Katalog Produk E-Commerce sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 250000.00, 125000.00, 125000.00, 2, 'approved', '2026-11-08 10:00:00', NULL, '2026-11-08 12:00:00', '2026-11-08 12:00:00'),
+(19, 19, 1, 'Ruang lingkup pengerjaan Render 3D Mockup Produk & Kemasan Realistis sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 700000.00, 350000.00, 350000.00, 5, 'approved', '2026-11-08 18:00:00', NULL, '2026-11-08 20:00:00', '2026-11-08 20:00:00'),
+(20, 20, 1, 'Ruang lingkup pengerjaan Rekaman Voice Over Iklan & Video Company Profile sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 350000.00, 175000.00, 175000.00, 2, 'approved', '2026-11-09 02:00:00', NULL, '2026-11-09 04:00:00', '2026-11-09 04:00:00'),
+(21, 21, 1, 'Ruang lingkup pengerjaan Pembuatan Toko Online WordPress WooCommerce sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 1000000.00, 500000.00, 500000.00, 7, 'approved', '2026-11-09 10:00:00', NULL, '2026-11-09 12:00:00', '2026-11-09 12:00:00'),
+(22, 22, 1, 'Ruang lingkup pengerjaan Editing Video Reels, TikTok & YouTube Shorts sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 400000.00, 200000.00, 200000.00, 3, 'approved', '2026-11-09 18:00:00', NULL, '2026-11-09 20:00:00', '2026-11-09 20:00:00'),
+(23, 23, 1, 'Ruang lingkup pengerjaan Setup Kampanye Iklan Meta Ads & Google Ads sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 650000.00, 325000.00, 325000.00, 4, 'approved', '2026-11-10 02:00:00', NULL, '2026-11-10 04:00:00', '2026-11-10 04:00:00'),
+(24, 24, 1, 'Ruang lingkup pengerjaan Penerjemahan Dokumen Bisnis Indonesia-Inggris sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 300000.00, 150000.00, 150000.00, 3, 'approved', '2026-11-10 10:00:00', NULL, '2026-11-10 12:00:00', '2026-11-10 12:00:00'),
+(25, 25, 1, 'Ruang lingkup pengerjaan Pengembangan Aplikasi Mobile Flutter MVP sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 1800000.00, 900000.00, 900000.00, 12, 'approved', '2026-11-10 18:00:00', NULL, '2026-11-10 20:00:00', '2026-11-10 20:00:00'),
+(26, 26, 1, 'Ruang lingkup pengerjaan Desain Stiker Label & Box Makanan Minuman sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 350000.00, 175000.00, 175000.00, 3, 'approved', '2026-11-11 02:00:00', NULL, '2026-11-11 04:00:00', '2026-11-11 04:00:00'),
+(27, 27, 1, 'Ruang lingkup pengerjaan Optimasi Kecepatan & Audit Keamanan Website sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 750000.00, 375000.00, 375000.00, 4, 'approved', '2026-11-11 10:00:00', NULL, '2026-11-11 12:00:00', '2026-11-11 12:00:00'),
+(28, 28, 1, 'Ruang lingkup pengerjaan Desain Pitch Deck Startup & Presentasi Bisnis sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 500000.00, 250000.00, 250000.00, 4, 'approved', '2026-11-11 18:00:00', NULL, '2026-11-11 20:00:00', '2026-11-11 20:00:00'),
+(29, 29, 1, 'Ruang lingkup pengerjaan Pembuatan Video Explainer Produk Animasi 2D sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 850000.00, 425000.00, 425000.00, 6, 'approved', '2026-11-12 02:00:00', NULL, '2026-11-12 04:00:00', '2026-11-12 04:00:00'),
+(30, 30, 1, 'Ruang lingkup pengerjaan Desain Infografis Laporan Tahunan & Media Sosial sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 400000.00, 200000.00, 200000.00, 3, 'approved', '2026-11-12 10:00:00', NULL, '2026-11-12 12:00:00', '2026-11-12 12:00:00'),
+(31, 31, 1, 'Ruang lingkup pengerjaan Pembuatan Website Landing Page Bisnis Responsif sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 750000.00, 375000.00, 375000.00, 5, 'approved', '2026-11-12 18:00:00', NULL, '2026-11-12 20:00:00', '2026-11-12 20:00:00'),
+(32, 32, 1, 'Ruang lingkup pengerjaan Desain Logo Profesional & Panduan Identitas Brand sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 450000.00, 225000.00, 225000.00, 4, 'approved', '2026-11-13 02:00:00', NULL, '2026-11-13 04:00:00', '2026-11-13 04:00:00'),
+(33, 33, 1, 'Ruang lingkup pengerjaan Desain UI/UX Aplikasi Mobile & Web Interaktif sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 900000.00, 450000.00, 450000.00, 6, 'approved', '2026-11-13 10:00:00', NULL, '2026-11-13 12:00:00', '2026-11-13 12:00:00'),
+(34, 34, 1, 'Ruang lingkup pengerjaan Integrasi Website PHP Native & Sistem Pembayaran sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 1200000.00, 600000.00, 600000.00, 7, 'approved', '2026-11-13 18:00:00', NULL, '2026-11-13 20:00:00', '2026-11-13 20:00:00'),
+(35, 35, 1, 'Ruang lingkup pengerjaan Pembuatan Company Profile Modern Mobile-Friendly sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 850000.00, 425000.00, 425000.00, 5, 'approved', '2026-11-14 02:00:00', NULL, '2026-11-14 04:00:00', '2026-11-14 04:00:00'),
+(36, 36, 1, 'Ruang lingkup pengerjaan Desain Kemasan Produk UMKM Siap Cetak sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 500000.00, 250000.00, 250000.00, 4, 'approved', '2026-11-14 10:00:00', NULL, '2026-11-14 12:00:00', '2026-11-14 12:00:00'),
+(37, 37, 1, 'Ruang lingkup pengerjaan Video Promosi Motion Graphics 60 Detik sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 650000.00, 325000.00, 325000.00, 5, 'approved', '2026-11-14 18:00:00', NULL, '2026-11-14 20:00:00', '2026-11-14 20:00:00'),
+(38, 38, 1, 'Ruang lingkup pengerjaan Penulisan Artikel SEO & Copywriting Landing Page sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 300000.00, 150000.00, 150000.00, 3, 'approved', '2026-11-15 02:00:00', NULL, '2026-11-15 04:00:00', '2026-11-15 04:00:00'),
+(39, 39, 1, 'Ruang lingkup pengerjaan Pembuatan Sistem Informasi Berbasis Web & MySQL sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 1500000.00, 750000.00, 750000.00, 10, 'approved', '2026-11-15 10:00:00', NULL, '2026-11-15 12:00:00', '2026-11-15 12:00:00'),
+(40, 40, 1, 'Ruang lingkup pengerjaan Paket 15 Desain Feed & Story Instagram Bisnis sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 400000.00, 200000.00, 200000.00, 4, 'approved', '2026-11-15 18:00:00', NULL, '2026-11-15 20:00:00', '2026-11-15 20:00:00'),
+(41, 41, 1, 'Ruang lingkup pengerjaan Prototipe Aplikasi Android & iOS di Figma sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 800000.00, 400000.00, 400000.00, 5, 'approved', '2026-11-16 02:00:00', NULL, '2026-11-16 04:00:00', '2026-11-16 04:00:00'),
+(42, 42, 1, 'Ruang lingkup pengerjaan Ilustrasi Karakter Maskot Brand Custom sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 550000.00, 275000.00, 275000.00, 5, 'approved', '2026-11-16 10:00:00', NULL, '2026-11-16 12:00:00', '2026-11-16 12:00:00'),
+(43, 43, 1, 'Ruang lingkup pengerjaan Audit & Optimasi SEO On-Page Website Bisnis sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 600000.00, 300000.00, 300000.00, 4, 'approved', '2026-11-16 18:00:00', NULL, '2026-11-16 20:00:00', '2026-11-16 20:00:00'),
+(44, 44, 1, 'Ruang lingkup pengerjaan Layout Buku, E-Book & Majalah Digital Profesional sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 450000.00, 225000.00, 225000.00, 5, 'approved', '2026-11-17 02:00:00', NULL, '2026-11-17 04:00:00', '2026-11-17 04:00:00'),
+(45, 45, 1, 'Ruang lingkup pengerjaan Pembuatan Dashboard Analitik & Visualisasi Data sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 950000.00, 475000.00, 475000.00, 6, 'approved', '2026-11-17 10:00:00', NULL, '2026-11-17 12:00:00', '2026-11-17 12:00:00'),
+(46, 46, 1, 'Ruang lingkup pengerjaan Template Konten Sosial Media Canva & PSD sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 350000.00, 175000.00, 175000.00, 3, 'approved', '2026-11-17 18:00:00', NULL, '2026-11-17 20:00:00', '2026-11-17 20:00:00'),
+(47, 47, 1, 'Ruang lingkup pengerjaan Pengembangan REST API & Optimasi Query Database sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 1100000.00, 550000.00, 550000.00, 6, 'approved', '2026-11-18 02:00:00', NULL, '2026-11-18 04:00:00', '2026-11-18 04:00:00'),
+(48, 48, 1, 'Ruang lingkup pengerjaan Retouching & Editing Foto Katalog Produk E-Commerce sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 250000.00, 125000.00, 125000.00, 2, 'approved', '2026-11-18 10:00:00', NULL, '2026-11-18 12:00:00', '2026-11-18 12:00:00'),
+(49, 49, 1, 'Ruang lingkup pengerjaan Render 3D Mockup Produk & Kemasan Realistis sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 700000.00, 350000.00, 350000.00, 5, 'approved', '2026-11-18 18:00:00', NULL, '2026-11-18 20:00:00', '2026-11-18 20:00:00'),
+(50, 50, 1, 'Ruang lingkup pengerjaan Rekaman Voice Over Iklan & Video Company Profile sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 350000.00, 175000.00, 175000.00, 2, 'approved', '2026-11-19 02:00:00', NULL, '2026-11-19 04:00:00', '2026-11-19 04:00:00'),
+(51, 51, 1, 'Ruang lingkup pengerjaan Pembuatan Toko Online WordPress WooCommerce sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 1000000.00, 500000.00, 500000.00, 7, 'approved', '2026-11-19 10:00:00', NULL, '2026-11-19 12:00:00', '2026-11-19 12:00:00'),
+(52, 52, 1, 'Ruang lingkup pengerjaan Editing Video Reels, TikTok & YouTube Shorts sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 400000.00, 200000.00, 200000.00, 3, 'approved', '2026-11-19 18:00:00', NULL, '2026-11-19 20:00:00', '2026-11-19 20:00:00'),
+(53, 53, 1, 'Ruang lingkup pengerjaan Setup Kampanye Iklan Meta Ads & Google Ads sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 650000.00, 325000.00, 325000.00, 4, 'approved', '2026-11-20 02:00:00', NULL, '2026-11-20 04:00:00', '2026-11-20 04:00:00'),
+(54, 54, 1, 'Ruang lingkup pengerjaan Penerjemahan Dokumen Bisnis Indonesia-Inggris sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 300000.00, 150000.00, 150000.00, 3, 'approved', '2026-11-20 10:00:00', NULL, '2026-11-20 12:00:00', '2026-11-20 12:00:00'),
+(55, 55, 1, 'Ruang lingkup pengerjaan Pengembangan Aplikasi Mobile Flutter MVP sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 1800000.00, 900000.00, 900000.00, 12, 'approved', '2026-11-20 18:00:00', NULL, '2026-11-20 20:00:00', '2026-11-20 20:00:00'),
+(56, 56, 1, 'Ruang lingkup pengerjaan Desain Stiker Label & Box Makanan Minuman sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 350000.00, 175000.00, 175000.00, 3, 'approved', '2026-11-21 02:00:00', NULL, '2026-11-21 04:00:00', '2026-11-21 04:00:00'),
+(57, 57, 1, 'Ruang lingkup pengerjaan Optimasi Kecepatan & Audit Keamanan Website sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 750000.00, 375000.00, 375000.00, 4, 'approved', '2026-11-21 10:00:00', NULL, '2026-11-21 12:00:00', '2026-11-21 12:00:00'),
+(58, 58, 1, 'Ruang lingkup pengerjaan Desain Pitch Deck Startup & Presentasi Bisnis sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 500000.00, 250000.00, 250000.00, 4, 'approved', '2026-11-21 18:00:00', NULL, '2026-11-21 20:00:00', '2026-11-21 20:00:00'),
+(59, 59, 1, 'Ruang lingkup pengerjaan Pembuatan Video Explainer Produk Animasi 2D sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 850000.00, 425000.00, 425000.00, 6, 'approved', '2026-11-22 02:00:00', NULL, '2026-11-22 04:00:00', '2026-11-22 04:00:00'),
+(60, 60, 1, 'Ruang lingkup pengerjaan Desain Infografis Laporan Tahunan & Media Sosial sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 400000.00, 200000.00, 200000.00, 3, 'approved', '2026-11-22 10:00:00', NULL, '2026-11-22 12:00:00', '2026-11-22 12:00:00'),
+(61, 62, 1, 'Ruang lingkup pengerjaan Pembuatan Website Landing Page Bisnis Responsif sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 750000.00, 375000.00, 375000.00, 5, 'sent', '2026-11-23 02:00:00', '2026-12-20 23:59:59', NULL, NULL),
+(62, 63, 1, 'Ruang lingkup pengerjaan Pembuatan Website Landing Page Bisnis Responsif sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 750000.00, 375000.00, 375000.00, 5, 'approved', '2026-11-23 10:00:00', NULL, '2026-11-23 12:00:00', '2026-11-23 12:00:00'),
+(63, 64, 1, 'Ruang lingkup pengerjaan Pembuatan Website Landing Page Bisnis Responsif sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 750000.00, 375000.00, 375000.00, 5, 'approved', '2026-11-23 18:00:00', NULL, '2026-11-23 20:00:00', '2026-11-23 20:00:00'),
+(64, 65, 1, 'Ruang lingkup pengerjaan Pembuatan Website Landing Page Bisnis Responsif sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 750000.00, 375000.00, 375000.00, 5, 'approved', '2026-11-24 02:00:00', NULL, '2026-11-24 04:00:00', '2026-11-24 04:00:00'),
+(65, 66, 1, 'Ruang lingkup pengerjaan Pembuatan Website Landing Page Bisnis Responsif sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 750000.00, 375000.00, 375000.00, 5, 'approved', '2026-11-24 10:00:00', NULL, '2026-11-24 12:00:00', '2026-11-24 12:00:00'),
+(66, 67, 1, 'Ruang lingkup pengerjaan Pembuatan Website Landing Page Bisnis Responsif sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 750000.00, 375000.00, 375000.00, 5, 'approved', '2026-11-24 18:00:00', NULL, '2026-11-24 20:00:00', '2026-11-24 20:00:00'),
+(67, 68, 1, 'Ruang lingkup pengerjaan Pembuatan Website Landing Page Bisnis Responsif sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 750000.00, 375000.00, 375000.00, 5, 'approved', '2026-11-25 02:00:00', NULL, '2026-11-25 04:00:00', '2026-11-25 04:00:00'),
+(68, 69, 1, 'Ruang lingkup pengerjaan Pembuatan Website Landing Page Bisnis Responsif sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 750000.00, 375000.00, 375000.00, 5, 'approved', '2026-11-25 10:00:00', NULL, '2026-11-25 12:00:00', '2026-11-25 12:00:00'),
+(69, 70, 1, 'Ruang lingkup pengerjaan Pembuatan Website Landing Page Bisnis Responsif sesuai brief client.', 'File final lengkap siap pakai beserta dokumentasi singkat.', 'DP 50% sebelum pengerjaan, pelunasan 50% setelah preview, maks. 2x revisi minor.', 750000.00, 375000.00, 375000.00, 5, 'approved', '2026-11-25 18:00:00', NULL, '2026-11-25 20:00:00', '2026-11-25 20:00:00');
+
+INSERT INTO disputes (id, order_id, opened_by, reason, description, status, decision, resolution_note, resolved_by, created_at, resolved_at) VALUES
+(1, 31, 32, 'Ketidaksesuaian detail hasil kerja #1', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Pembuatan Website Landing Page Bisnis Responsif yang perlu diperiksa Admin.', 'open', NULL, NULL, NULL, '2026-11-25 16:00:00', NULL),
+(2, 32, 32, 'Ketidaksesuaian detail hasil kerja #2', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Desain Logo Profesional & Panduan Identitas Brand yang perlu diperiksa Admin.', 'open', NULL, NULL, NULL, '2026-11-25 22:00:00', NULL),
+(3, 33, 32, 'Ketidaksesuaian detail hasil kerja #3', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Desain UI/UX Aplikasi Mobile & Web Interaktif yang perlu diperiksa Admin.', 'open', NULL, NULL, NULL, '2026-11-26 04:00:00', NULL),
+(4, 34, 32, 'Ketidaksesuaian detail hasil kerja #4', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Integrasi Website PHP Native & Sistem Pembayaran yang perlu diperiksa Admin.', 'open', NULL, NULL, NULL, '2026-11-26 10:00:00', NULL),
+(5, 35, 32, 'Ketidaksesuaian detail hasil kerja #5', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Pembuatan Company Profile Modern Mobile-Friendly yang perlu diperiksa Admin.', 'open', NULL, NULL, NULL, '2026-11-26 16:00:00', NULL),
+(6, 36, 24, 'Ketidaksesuaian detail hasil kerja #6', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Desain Kemasan Produk UMKM Siap Cetak yang perlu diperiksa Admin.', 'open', NULL, NULL, NULL, '2026-11-26 22:00:00', NULL),
+(7, 37, 25, 'Ketidaksesuaian detail hasil kerja #7', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Video Promosi Motion Graphics 60 Detik yang perlu diperiksa Admin.', 'open', NULL, NULL, NULL, '2026-11-27 04:00:00', NULL),
+(8, 38, 26, 'Ketidaksesuaian detail hasil kerja #8', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Penulisan Artikel SEO & Copywriting Landing Page yang perlu diperiksa Admin.', 'open', NULL, NULL, NULL, '2026-11-27 10:00:00', NULL),
+(9, 39, 27, 'Ketidaksesuaian detail hasil kerja #9', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Pembuatan Sistem Informasi Berbasis Web & MySQL yang perlu diperiksa Admin.', 'open', NULL, NULL, NULL, '2026-11-27 16:00:00', NULL),
+(10, 40, 18, 'Ketidaksesuaian detail hasil kerja #10', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Paket 15 Desain Feed & Story Instagram Bisnis yang perlu diperiksa Admin.', 'open', NULL, NULL, NULL, '2026-11-27 22:00:00', NULL),
+(11, 41, 19, 'Ketidaksesuaian detail hasil kerja #11', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Prototipe Aplikasi Android & iOS di Figma yang perlu diperiksa Admin.', 'resolved', 'freelancer_wins', 'Keputusan Admin berdasarkan pemeriksaan Agreement, chat, dan hasil pekerjaan.', 1, '2026-11-28 04:00:00', '2026-11-29 04:00:00'),
+(12, 42, 20, 'Ketidaksesuaian detail hasil kerja #12', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Ilustrasi Karakter Maskot Brand Custom yang perlu diperiksa Admin.', 'resolved', 'client_wins', 'Keputusan Admin berdasarkan pemeriksaan Agreement, chat, dan hasil pekerjaan.', 1, '2026-11-28 10:00:00', '2026-11-29 10:00:00'),
+(13, 43, 21, 'Ketidaksesuaian detail hasil kerja #13', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Audit & Optimasi SEO On-Page Website Bisnis yang perlu diperiksa Admin.', 'resolved', 'freelancer_wins', 'Keputusan Admin berdasarkan pemeriksaan Agreement, chat, dan hasil pekerjaan.', 1, '2026-11-28 16:00:00', '2026-11-29 16:00:00'),
+(14, 44, 22, 'Ketidaksesuaian detail hasil kerja #14', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Layout Buku, E-Book & Majalah Digital Profesional yang perlu diperiksa Admin.', 'resolved', 'client_wins', 'Keputusan Admin berdasarkan pemeriksaan Agreement, chat, dan hasil pekerjaan.', 1, '2026-11-28 22:00:00', '2026-11-29 22:00:00'),
+(15, 45, 23, 'Ketidaksesuaian detail hasil kerja #15', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Pembuatan Dashboard Analitik & Visualisasi Data yang perlu diperiksa Admin.', 'resolved', 'freelancer_wins', 'Keputusan Admin berdasarkan pemeriksaan Agreement, chat, dan hasil pekerjaan.', 1, '2026-11-29 04:00:00', '2026-11-30 04:00:00'),
+(16, 46, 24, 'Ketidaksesuaian detail hasil kerja #16', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Template Konten Sosial Media Canva & PSD yang perlu diperiksa Admin.', 'resolved', 'client_wins', 'Keputusan Admin berdasarkan pemeriksaan Agreement, chat, dan hasil pekerjaan.', 1, '2026-11-29 10:00:00', '2026-11-30 10:00:00'),
+(17, 47, 25, 'Ketidaksesuaian detail hasil kerja #17', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Pengembangan REST API & Optimasi Query Database yang perlu diperiksa Admin.', 'resolved', 'freelancer_wins', 'Keputusan Admin berdasarkan pemeriksaan Agreement, chat, dan hasil pekerjaan.', 1, '2026-11-29 16:00:00', '2026-11-30 16:00:00'),
+(18, 48, 26, 'Ketidaksesuaian detail hasil kerja #18', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Retouching & Editing Foto Katalog Produk E-Commerce yang perlu diperiksa Admin.', 'resolved', 'client_wins', 'Keputusan Admin berdasarkan pemeriksaan Agreement, chat, dan hasil pekerjaan.', 1, '2026-11-29 22:00:00', '2026-11-30 22:00:00'),
+(19, 49, 27, 'Ketidaksesuaian detail hasil kerja #19', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Render 3D Mockup Produk & Kemasan Realistis yang perlu diperiksa Admin.', 'resolved', 'freelancer_wins', 'Keputusan Admin berdasarkan pemeriksaan Agreement, chat, dan hasil pekerjaan.', 1, '2026-11-30 04:00:00', '2026-12-01 04:00:00'),
+(20, 50, 18, 'Ketidaksesuaian detail hasil kerja #20', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Rekaman Voice Over Iklan & Video Company Profile yang perlu diperiksa Admin.', 'resolved', 'client_wins', 'Keputusan Admin berdasarkan pemeriksaan Agreement, chat, dan hasil pekerjaan.', 1, '2026-11-30 10:00:00', '2026-12-01 10:00:00'),
+(21, 51, 19, 'Ketidaksesuaian detail hasil kerja #21', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Pembuatan Toko Online WordPress WooCommerce yang perlu diperiksa Admin.', 'resolved', 'freelancer_wins', 'Keputusan Admin berdasarkan pemeriksaan Agreement, chat, dan hasil pekerjaan.', 1, '2026-11-30 16:00:00', '2026-12-01 16:00:00'),
+(22, 52, 20, 'Ketidaksesuaian detail hasil kerja #22', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Editing Video Reels, TikTok & YouTube Shorts yang perlu diperiksa Admin.', 'resolved', 'client_wins', 'Keputusan Admin berdasarkan pemeriksaan Agreement, chat, dan hasil pekerjaan.', 1, '2026-11-30 22:00:00', '2026-12-01 22:00:00'),
+(23, 53, 21, 'Ketidaksesuaian detail hasil kerja #23', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Setup Kampanye Iklan Meta Ads & Google Ads yang perlu diperiksa Admin.', 'resolved', 'freelancer_wins', 'Keputusan Admin berdasarkan pemeriksaan Agreement, chat, dan hasil pekerjaan.', 1, '2026-12-01 04:00:00', '2026-12-02 04:00:00'),
+(24, 54, 22, 'Ketidaksesuaian detail hasil kerja #24', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Penerjemahan Dokumen Bisnis Indonesia-Inggris yang perlu diperiksa Admin.', 'resolved', 'client_wins', 'Keputusan Admin berdasarkan pemeriksaan Agreement, chat, dan hasil pekerjaan.', 1, '2026-12-01 10:00:00', '2026-12-02 10:00:00'),
+(25, 55, 23, 'Ketidaksesuaian detail hasil kerja #25', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Pengembangan Aplikasi Mobile Flutter MVP yang perlu diperiksa Admin.', 'resolved', 'freelancer_wins', 'Keputusan Admin berdasarkan pemeriksaan Agreement, chat, dan hasil pekerjaan.', 1, '2026-12-01 16:00:00', '2026-12-02 16:00:00'),
+(26, 56, 24, 'Ketidaksesuaian detail hasil kerja #26', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Desain Stiker Label & Box Makanan Minuman yang perlu diperiksa Admin.', 'resolved', 'client_wins', 'Keputusan Admin berdasarkan pemeriksaan Agreement, chat, dan hasil pekerjaan.', 1, '2026-12-01 22:00:00', '2026-12-02 22:00:00'),
+(27, 57, 25, 'Ketidaksesuaian detail hasil kerja #27', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Optimasi Kecepatan & Audit Keamanan Website yang perlu diperiksa Admin.', 'resolved', 'freelancer_wins', 'Keputusan Admin berdasarkan pemeriksaan Agreement, chat, dan hasil pekerjaan.', 1, '2026-12-02 04:00:00', '2026-12-03 04:00:00'),
+(28, 58, 26, 'Ketidaksesuaian detail hasil kerja #28', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Desain Pitch Deck Startup & Presentasi Bisnis yang perlu diperiksa Admin.', 'resolved', 'client_wins', 'Keputusan Admin berdasarkan pemeriksaan Agreement, chat, dan hasil pekerjaan.', 1, '2026-12-02 10:00:00', '2026-12-03 10:00:00'),
+(29, 59, 27, 'Ketidaksesuaian detail hasil kerja #29', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Pembuatan Video Explainer Produk Animasi 2D yang perlu diperiksa Admin.', 'resolved', 'freelancer_wins', 'Keputusan Admin berdasarkan pemeriksaan Agreement, chat, dan hasil pekerjaan.', 1, '2026-12-02 16:00:00', '2026-12-03 16:00:00'),
+(30, 60, 18, 'Ketidaksesuaian detail hasil kerja #30', 'Client mengajukan klarifikasi karena ada bagian deliverables pada Desain Infografis Laporan Tahunan & Media Sosial yang perlu diperiksa Admin.', 'resolved', 'client_wins', 'Keputusan Admin berdasarkan pemeriksaan Agreement, chat, dan hasil pekerjaan.', 1, '2026-12-02 22:00:00', '2026-12-03 22:00:00');
+
+INSERT INTO messages (id, order_id, sender_id, dispute_id, message_type, message_text, created_at) VALUES
+(1, 61, 32, NULL, 'chat', 'Halo Kak, mohon bantuannya untuk pengerjaan Pembuatan Website Landing Page Bisnis Responsif sesuai brief ya.', '2026-12-12 09:15:00'),
+(2, 62, 32, NULL, 'chat', 'Halo Kak, mohon bantuannya untuk pengerjaan Pembuatan Website Landing Page Bisnis Responsif sesuai brief ya.', '2026-12-12 09:30:00'),
+(3, 63, 32, NULL, 'chat', 'Halo Kak, mohon bantuannya untuk pengerjaan Pembuatan Website Landing Page Bisnis Responsif sesuai brief ya.', '2026-12-12 09:45:00'),
+(4, 64, 32, NULL, 'chat', 'Halo Kak, mohon bantuannya untuk pengerjaan Pembuatan Website Landing Page Bisnis Responsif sesuai brief ya.', '2026-12-12 10:00:00'),
+(5, 65, 32, NULL, 'chat', 'Halo Kak, mohon bantuannya untuk pengerjaan Pembuatan Website Landing Page Bisnis Responsif sesuai brief ya.', '2026-12-12 10:15:00'),
+(6, 66, 32, NULL, 'chat', 'Halo Kak, mohon bantuannya untuk pengerjaan Pembuatan Website Landing Page Bisnis Responsif sesuai brief ya.', '2026-12-12 10:30:00'),
+(7, 67, 32, NULL, 'chat', 'Halo Kak, mohon bantuannya untuk pengerjaan Pembuatan Website Landing Page Bisnis Responsif sesuai brief ya.', '2026-12-12 10:45:00'),
+(8, 68, 32, NULL, 'chat', 'Halo Kak, mohon bantuannya untuk pengerjaan Pembuatan Website Landing Page Bisnis Responsif sesuai brief ya.', '2026-12-12 11:00:00'),
+(9, 69, 32, NULL, 'chat', 'Halo Kak, mohon bantuannya untuk pengerjaan Pembuatan Website Landing Page Bisnis Responsif sesuai brief ya.', '2026-12-12 11:15:00'),
+(10, 70, 32, NULL, 'chat', 'Halo Kak, mohon bantuannya untuk pengerjaan Pembuatan Website Landing Page Bisnis Responsif sesuai brief ya.', '2026-12-12 11:30:00'),
+(11, 31, 32, 1, 'dispute_response', 'Klarifikasi sengketa #1: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-26 14:00:00'),
+(12, 32, 2, 2, 'dispute_response', 'Klarifikasi sengketa #2: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-26 18:00:00'),
+(13, 33, 32, 3, 'dispute_response', 'Klarifikasi sengketa #3: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-26 22:00:00'),
+(14, 34, 5, 4, 'dispute_response', 'Klarifikasi sengketa #4: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-27 02:00:00'),
+(15, 35, 32, 5, 'dispute_response', 'Klarifikasi sengketa #5: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-27 06:00:00'),
+(16, 36, 7, 6, 'dispute_response', 'Klarifikasi sengketa #6: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-27 10:00:00'),
+(17, 37, 25, 7, 'dispute_response', 'Klarifikasi sengketa #7: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-27 14:00:00'),
+(18, 38, 9, 8, 'dispute_response', 'Klarifikasi sengketa #8: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-27 18:00:00'),
+(19, 39, 27, 9, 'dispute_response', 'Klarifikasi sengketa #9: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-27 22:00:00'),
+(20, 40, 11, 10, 'dispute_response', 'Klarifikasi sengketa #10: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-28 02:00:00'),
+(21, 41, 19, 11, 'dispute_response', 'Klarifikasi sengketa #11: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-28 06:00:00'),
+(22, 42, 13, 12, 'dispute_response', 'Klarifikasi sengketa #12: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-28 10:00:00'),
+(23, 43, 21, 13, 'dispute_response', 'Klarifikasi sengketa #13: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-28 14:00:00'),
+(24, 44, 15, 14, 'dispute_response', 'Klarifikasi sengketa #14: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-28 18:00:00'),
+(25, 45, 23, 15, 'dispute_response', 'Klarifikasi sengketa #15: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-28 22:00:00'),
+(26, 46, 17, 16, 'dispute_response', 'Klarifikasi sengketa #16: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-29 02:00:00'),
+(27, 47, 25, 17, 'dispute_response', 'Klarifikasi sengketa #17: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-29 06:00:00'),
+(28, 48, 19, 18, 'dispute_response', 'Klarifikasi sengketa #18: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-29 10:00:00'),
+(29, 49, 27, 19, 'dispute_response', 'Klarifikasi sengketa #19: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-29 14:00:00'),
+(30, 50, 21, 20, 'dispute_response', 'Klarifikasi sengketa #20: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-29 18:00:00'),
+(31, 51, 19, 21, 'dispute_response', 'Klarifikasi sengketa #21: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-29 22:00:00'),
+(32, 52, 23, 22, 'dispute_response', 'Klarifikasi sengketa #22: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-30 02:00:00'),
+(33, 53, 21, 23, 'dispute_response', 'Klarifikasi sengketa #23: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-30 06:00:00'),
+(34, 54, 25, 24, 'dispute_response', 'Klarifikasi sengketa #24: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-30 10:00:00'),
+(35, 55, 23, 25, 'dispute_response', 'Klarifikasi sengketa #25: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-30 14:00:00'),
+(36, 56, 27, 26, 'dispute_response', 'Klarifikasi sengketa #26: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-30 18:00:00'),
+(37, 57, 25, 27, 'dispute_response', 'Klarifikasi sengketa #27: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-11-30 22:00:00'),
+(38, 58, 29, 28, 'dispute_response', 'Klarifikasi sengketa #28: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-12-01 02:00:00'),
+(39, 59, 27, 29, 'dispute_response', 'Klarifikasi sengketa #29: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-12-01 06:00:00'),
+(40, 60, 31, 30, 'dispute_response', 'Klarifikasi sengketa #30: mohon Admin meninjau poin kesepakatan pada Agreement v1.', '2026-12-01 10:00:00');
+
+INSERT INTO order_updates (id, order_id, uploaded_by, update_type, message, file_path, version_no, created_at) VALUES
+(1, 1, 3, 'final', 'Hasil akhir lengkap untuk Pembuatan Website Landing Page Bisnis Responsif telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0001', 1, '2026-11-05 14:00:00'),
+(2, 2, 2, 'final', 'Hasil akhir lengkap untuk Desain Logo Profesional & Panduan Identitas Brand telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0002', 1, '2026-11-06 14:00:00'),
+(3, 3, 4, 'final', 'Hasil akhir lengkap untuk Desain UI/UX Aplikasi Mobile & Web Interaktif telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0003', 1, '2026-11-07 14:00:00'),
+(4, 4, 5, 'final', 'Hasil akhir lengkap untuk Integrasi Website PHP Native & Sistem Pembayaran telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0004', 1, '2026-11-08 14:00:00'),
+(5, 5, 6, 'final', 'Hasil akhir lengkap untuk Pembuatan Company Profile Modern Mobile-Friendly telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0005', 1, '2026-11-09 14:00:00'),
+(6, 6, 7, 'final', 'Hasil akhir lengkap untuk Desain Kemasan Produk UMKM Siap Cetak telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0006', 1, '2026-11-10 14:00:00'),
+(7, 7, 8, 'final', 'Hasil akhir lengkap untuk Video Promosi Motion Graphics 60 Detik telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0007', 1, '2026-11-11 14:00:00'),
+(8, 8, 9, 'final', 'Hasil akhir lengkap untuk Penulisan Artikel SEO & Copywriting Landing Page telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0008', 1, '2026-11-12 14:00:00'),
+(9, 9, 10, 'final', 'Hasil akhir lengkap untuk Pembuatan Sistem Informasi Berbasis Web & MySQL telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0009', 1, '2026-11-13 14:00:00'),
+(10, 10, 11, 'final', 'Hasil akhir lengkap untuk Paket 15 Desain Feed & Story Instagram Bisnis telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0010', 1, '2026-11-14 14:00:00'),
+(11, 11, 12, 'final', 'Hasil akhir lengkap untuk Prototipe Aplikasi Android & iOS di Figma telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0011', 1, '2026-11-15 14:00:00'),
+(12, 12, 13, 'final', 'Hasil akhir lengkap untuk Ilustrasi Karakter Maskot Brand Custom telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0012', 1, '2026-11-16 14:00:00'),
+(13, 13, 14, 'final', 'Hasil akhir lengkap untuk Audit & Optimasi SEO On-Page Website Bisnis telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0013', 1, '2026-11-17 14:00:00'),
+(14, 14, 15, 'final', 'Hasil akhir lengkap untuk Layout Buku, E-Book & Majalah Digital Profesional telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0014', 1, '2026-11-18 14:00:00'),
+(15, 15, 16, 'final', 'Hasil akhir lengkap untuk Pembuatan Dashboard Analitik & Visualisasi Data telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0015', 1, '2026-11-19 14:00:00'),
+(16, 16, 17, 'final', 'Hasil akhir lengkap untuk Template Konten Sosial Media Canva & PSD telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0016', 1, '2026-11-20 14:00:00'),
+(17, 17, 18, 'final', 'Hasil akhir lengkap untuk Pengembangan REST API & Optimasi Query Database telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0017', 1, '2026-11-21 14:00:00'),
+(18, 18, 19, 'final', 'Hasil akhir lengkap untuk Retouching & Editing Foto Katalog Produk E-Commerce telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0018', 1, '2026-11-22 14:00:00'),
+(19, 19, 20, 'final', 'Hasil akhir lengkap untuk Render 3D Mockup Produk & Kemasan Realistis telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0019', 1, '2026-11-23 14:00:00'),
+(20, 20, 21, 'final', 'Hasil akhir lengkap untuk Rekaman Voice Over Iklan & Video Company Profile telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0020', 1, '2026-11-24 14:00:00'),
+(21, 21, 22, 'final', 'Hasil akhir lengkap untuk Pembuatan Toko Online WordPress WooCommerce telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0021', 1, '2026-11-25 14:00:00'),
+(22, 22, 23, 'final', 'Hasil akhir lengkap untuk Editing Video Reels, TikTok & YouTube Shorts telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0022', 1, '2026-11-26 14:00:00'),
+(23, 23, 24, 'final', 'Hasil akhir lengkap untuk Setup Kampanye Iklan Meta Ads & Google Ads telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0023', 1, '2026-11-27 14:00:00'),
+(24, 24, 25, 'final', 'Hasil akhir lengkap untuk Penerjemahan Dokumen Bisnis Indonesia-Inggris telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0024', 1, '2026-11-28 14:00:00'),
+(25, 25, 26, 'final', 'Hasil akhir lengkap untuk Pengembangan Aplikasi Mobile Flutter MVP telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0025', 1, '2026-11-29 14:00:00'),
+(26, 26, 27, 'final', 'Hasil akhir lengkap untuk Desain Stiker Label & Box Makanan Minuman telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0026', 1, '2026-11-30 14:00:00'),
+(27, 27, 28, 'final', 'Hasil akhir lengkap untuk Optimasi Kecepatan & Audit Keamanan Website telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0027', 1, '2026-12-01 14:00:00'),
+(28, 28, 29, 'final', 'Hasil akhir lengkap untuk Desain Pitch Deck Startup & Presentasi Bisnis telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0028', 1, '2026-12-02 14:00:00'),
+(29, 29, 30, 'final', 'Hasil akhir lengkap untuk Pembuatan Video Explainer Produk Animasi 2D telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0029', 1, '2026-12-03 14:00:00'),
+(30, 30, 31, 'final', 'Hasil akhir lengkap untuk Desain Infografis Laporan Tahunan & Media Sosial telah diunggah.', 'https://drive.google.com/drive/folders/freelancehub-final-order-0030', 1, '2026-12-04 14:00:00'),
+(31, 65, 3, 'progress', 'Struktur layout dan halaman utama sudah selesai 60%.', NULL, 1, '2026-12-14 17:00:00'),
+(32, 66, 3, 'progress', 'Wireframe studio fotografi selesai.', NULL, 1, '2026-12-14 18:00:00'),
+(33, 66, 3, 'preview', 'Preview tampilan desktop & mobile siap ditinjau.', NULL, 1, '2026-12-14 19:00:00'),
+(34, 67, 3, 'preview', 'Preview landing page properti telah diunggah.', NULL, 1, '2026-12-14 20:00:00'),
+(35, 68, 3, 'preview', 'Preview bengkel panggilan 24 jam disetujui lanjut pelunasan.', NULL, 1, '2026-12-14 21:00:00'),
+(36, 69, 3, 'progress', 'Implementasi seluruh section selesai.', NULL, 1, '2026-12-14 22:00:00'),
+(37, 69, 3, 'final', 'File final source code aplikasi kasir UMKM siap ditinjau.', 'https://drive.google.com/drive/folders/freelancehub-final-0069', 1, '2026-12-14 23:00:00'),
+(38, 70, 3, 'progress', 'Pengerjaan awal landing page interior selesai.', NULL, 1, '2026-12-15 00:00:00'),
+(39, 70, 3, 'preview', 'Preview awal interior minimalis dikirim.', NULL, 1, '2026-12-15 01:00:00'),
+(40, 70, 3, 'final', 'File final v1 landing page interior minimalis.', 'https://drive.google.com/drive/folders/freelancehub-final-0070', 1, '2026-12-15 02:00:00');
+
+INSERT INTO revision_requests (id, order_id, deliverable_id, response_update_id, request_number, description, status, requested_at, completed_at) VALUES
+(1, 1, 1, 1, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #01.', 'completed', '2026-11-05 16:00:00', '2026-11-06 00:00:00'),
+(2, 2, 2, 2, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #02.', 'completed', '2026-11-06 16:00:00', '2026-11-07 00:00:00'),
+(3, 3, 3, 3, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #03.', 'completed', '2026-11-07 16:00:00', '2026-11-08 00:00:00'),
+(4, 4, 4, 4, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #04.', 'completed', '2026-11-08 16:00:00', '2026-11-09 00:00:00'),
+(5, 5, 5, 5, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #05.', 'completed', '2026-11-09 16:00:00', '2026-11-10 00:00:00'),
+(6, 6, 6, 6, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #06.', 'completed', '2026-11-10 16:00:00', '2026-11-11 00:00:00'),
+(7, 7, 7, 7, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #07.', 'completed', '2026-11-11 16:00:00', '2026-11-12 00:00:00'),
+(8, 8, 8, 8, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #08.', 'completed', '2026-11-12 16:00:00', '2026-11-13 00:00:00'),
+(9, 9, 9, 9, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #09.', 'completed', '2026-11-13 16:00:00', '2026-11-14 00:00:00'),
+(10, 10, 10, 10, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #10.', 'completed', '2026-11-14 16:00:00', '2026-11-15 00:00:00'),
+(11, 11, 11, 11, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #11.', 'completed', '2026-11-15 16:00:00', '2026-11-16 00:00:00'),
+(12, 12, 12, 12, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #12.', 'completed', '2026-11-16 16:00:00', '2026-11-17 00:00:00'),
+(13, 13, 13, 13, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #13.', 'completed', '2026-11-17 16:00:00', '2026-11-18 00:00:00'),
+(14, 14, 14, 14, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #14.', 'completed', '2026-11-18 16:00:00', '2026-11-19 00:00:00'),
+(15, 15, 15, 15, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #15.', 'completed', '2026-11-19 16:00:00', '2026-11-20 00:00:00'),
+(16, 16, 16, 16, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #16.', 'completed', '2026-11-20 16:00:00', '2026-11-21 00:00:00'),
+(17, 17, 17, 17, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #17.', 'completed', '2026-11-21 16:00:00', '2026-11-22 00:00:00'),
+(18, 18, 18, 18, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #18.', 'completed', '2026-11-22 16:00:00', '2026-11-23 00:00:00'),
+(19, 19, 19, 19, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #19.', 'completed', '2026-11-23 16:00:00', '2026-11-24 00:00:00'),
+(20, 20, 20, 20, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #20.', 'completed', '2026-11-24 16:00:00', '2026-11-25 00:00:00'),
+(21, 21, 21, 21, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #21.', 'completed', '2026-11-25 16:00:00', '2026-11-26 00:00:00'),
+(22, 22, 22, 22, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #22.', 'completed', '2026-11-26 16:00:00', '2026-11-27 00:00:00'),
+(23, 23, 23, 23, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #23.', 'completed', '2026-11-27 16:00:00', '2026-11-28 00:00:00'),
+(24, 24, 24, 24, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #24.', 'completed', '2026-11-28 16:00:00', '2026-11-29 00:00:00'),
+(25, 25, 25, 25, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #25.', 'completed', '2026-11-29 16:00:00', '2026-11-30 00:00:00'),
+(26, 26, 26, 26, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #26.', 'completed', '2026-11-30 16:00:00', '2026-12-01 00:00:00'),
+(27, 27, 27, 27, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #27.', 'completed', '2026-12-01 16:00:00', '2026-12-02 00:00:00'),
+(28, 28, 28, 28, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #28.', 'completed', '2026-12-02 16:00:00', '2026-12-03 00:00:00'),
+(29, 29, 29, 29, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #29.', 'completed', '2026-12-03 16:00:00', '2026-12-04 00:00:00'),
+(30, 30, 30, 30, 1, 'Revisi minor penyesuaian warna tombol utama dan tipografi judul pada proyek #30.', 'completed', '2026-12-04 16:00:00', '2026-12-05 00:00:00'),
+(31, 70, 40, NULL, 1, 'Mohon perbesar kontras tombol CTA dan rapikan jarak galeri pada tampilan mobile.', 'requested', '2026-12-14 10:00:00', NULL);
+
+INSERT INTO payments (id, order_id, agreement_id, payment_channel_id, payment_type, payment_provider, payment_reference, va_number, qr_payload, amount, status, due_at, paid_at, verified_by, verified_at) VALUES
+(1, 1, 1, 1, 'dp', 'simulator', 'FH-DP-0001-11', '390100800000111', NULL, 375000.00, 'verified', NULL, '2026-11-01 14:00:00', 1, '2026-11-01 14:00:00'),
+(2, 1, 1, 1, 'final', 'simulator', 'FH-FN-0002-22', '390100800000222', NULL, 375000.00, 'verified', NULL, '2026-11-04 14:00:00', 1, '2026-11-04 14:00:00'),
+(3, 2, 2, 2, 'dp', 'simulator', 'FH-DP-0003-11', '890100800000311', NULL, 225000.00, 'verified', NULL, '2026-11-02 14:00:00', 1, '2026-11-02 14:00:00'),
+(4, 2, 2, 2, 'final', 'simulator', 'FH-FN-0004-22', '890100800000422', NULL, 225000.00, 'verified', NULL, '2026-11-05 14:00:00', 1, '2026-11-05 14:00:00'),
+(5, 3, 3, 3, 'dp', 'simulator', 'FH-DP-0005-11', '262100800000511', NULL, 450000.00, 'verified', NULL, '2026-11-03 14:00:00', 1, '2026-11-03 14:00:00'),
+(6, 3, 3, 3, 'final', 'simulator', 'FH-FN-0006-22', '262100800000622', NULL, 450000.00, 'verified', NULL, '2026-11-06 14:00:00', 1, '2026-11-06 14:00:00'),
+(7, 4, 4, 4, 'dp', 'simulator', 'FH-DP-0007-11', '880100800000711', NULL, 600000.00, 'verified', NULL, '2026-11-04 14:00:00', 1, '2026-11-04 14:00:00'),
+(8, 4, 4, 4, 'final', 'simulator', 'FH-FN-0008-22', '880100800000822', NULL, 600000.00, 'verified', NULL, '2026-11-07 14:00:00', 1, '2026-11-07 14:00:00'),
+(9, 5, 5, 5, 'dp', 'simulator', 'FH-DP-0009-11', '900100800000911', NULL, 425000.00, 'verified', NULL, '2026-11-05 14:00:00', 1, '2026-11-05 14:00:00'),
+(10, 5, 5, 5, 'final', 'simulator', 'FH-FN-0010-22', '900100800001022', NULL, 425000.00, 'verified', NULL, '2026-11-08 14:00:00', 1, '2026-11-08 14:00:00'),
+(11, 6, 6, 6, 'dp', 'simulator', 'FH-DP-0011-11', NULL, 'http://freelancehub.test/pages/payment-simulator.php?ref=FH-DP-0011-11', 250000.00, 'verified', NULL, '2026-11-06 14:00:00', 1, '2026-11-06 14:00:00'),
+(12, 6, 6, 6, 'final', 'simulator', 'FH-FN-0012-22', NULL, 'http://freelancehub.test/pages/payment-simulator.php?ref=FH-FN-0012-22', 250000.00, 'verified', NULL, '2026-11-09 14:00:00', 1, '2026-11-09 14:00:00'),
+(13, 7, 7, 1, 'dp', 'simulator', 'FH-DP-0013-11', '390100800001311', NULL, 325000.00, 'verified', NULL, '2026-11-07 14:00:00', 1, '2026-11-07 14:00:00'),
+(14, 7, 7, 1, 'final', 'simulator', 'FH-FN-0014-22', '390100800001422', NULL, 325000.00, 'verified', NULL, '2026-11-10 14:00:00', 1, '2026-11-10 14:00:00'),
+(15, 8, 8, 2, 'dp', 'simulator', 'FH-DP-0015-11', '890100800001511', NULL, 150000.00, 'verified', NULL, '2026-11-08 14:00:00', 1, '2026-11-08 14:00:00'),
+(16, 8, 8, 2, 'final', 'simulator', 'FH-FN-0016-22', '890100800001622', NULL, 150000.00, 'verified', NULL, '2026-11-11 14:00:00', 1, '2026-11-11 14:00:00'),
+(17, 9, 9, 3, 'dp', 'simulator', 'FH-DP-0017-11', '262100800001711', NULL, 750000.00, 'verified', NULL, '2026-11-09 14:00:00', 1, '2026-11-09 14:00:00'),
+(18, 9, 9, 3, 'final', 'simulator', 'FH-FN-0018-22', '262100800001822', NULL, 750000.00, 'verified', NULL, '2026-11-12 14:00:00', 1, '2026-11-12 14:00:00'),
+(19, 10, 10, 4, 'dp', 'simulator', 'FH-DP-0019-11', '880100800001911', NULL, 200000.00, 'verified', NULL, '2026-11-10 14:00:00', 1, '2026-11-10 14:00:00'),
+(20, 10, 10, 4, 'final', 'simulator', 'FH-FN-0020-22', '880100800002022', NULL, 200000.00, 'verified', NULL, '2026-11-13 14:00:00', 1, '2026-11-13 14:00:00'),
+(21, 11, 11, 5, 'dp', 'simulator', 'FH-DP-0021-11', '900100800002111', NULL, 400000.00, 'verified', NULL, '2026-11-11 14:00:00', 1, '2026-11-11 14:00:00'),
+(22, 11, 11, 5, 'final', 'simulator', 'FH-FN-0022-22', '900100800002222', NULL, 400000.00, 'verified', NULL, '2026-11-14 14:00:00', 1, '2026-11-14 14:00:00'),
+(23, 12, 12, 6, 'dp', 'simulator', 'FH-DP-0023-11', NULL, 'http://freelancehub.test/pages/payment-simulator.php?ref=FH-DP-0023-11', 275000.00, 'verified', NULL, '2026-11-12 14:00:00', 1, '2026-11-12 14:00:00'),
+(24, 12, 12, 6, 'final', 'simulator', 'FH-FN-0024-22', NULL, 'http://freelancehub.test/pages/payment-simulator.php?ref=FH-FN-0024-22', 275000.00, 'verified', NULL, '2026-11-15 14:00:00', 1, '2026-11-15 14:00:00'),
+(25, 13, 13, 1, 'dp', 'simulator', 'FH-DP-0025-11', '390100800002511', NULL, 300000.00, 'verified', NULL, '2026-11-13 14:00:00', 1, '2026-11-13 14:00:00'),
+(26, 13, 13, 1, 'final', 'simulator', 'FH-FN-0026-22', '390100800002622', NULL, 300000.00, 'verified', NULL, '2026-11-16 14:00:00', 1, '2026-11-16 14:00:00'),
+(27, 14, 14, 2, 'dp', 'simulator', 'FH-DP-0027-11', '890100800002711', NULL, 225000.00, 'verified', NULL, '2026-11-14 14:00:00', 1, '2026-11-14 14:00:00'),
+(28, 14, 14, 2, 'final', 'simulator', 'FH-FN-0028-22', '890100800002822', NULL, 225000.00, 'verified', NULL, '2026-11-17 14:00:00', 1, '2026-11-17 14:00:00'),
+(29, 15, 15, 3, 'dp', 'simulator', 'FH-DP-0029-11', '262100800002911', NULL, 475000.00, 'verified', NULL, '2026-11-15 14:00:00', 1, '2026-11-15 14:00:00'),
+(30, 15, 15, 3, 'final', 'simulator', 'FH-FN-0030-22', '262100800003022', NULL, 475000.00, 'verified', NULL, '2026-11-18 14:00:00', 1, '2026-11-18 14:00:00'),
+(31, 16, 16, 4, 'dp', 'simulator', 'FH-DP-0031-11', '880100800003111', NULL, 175000.00, 'verified', NULL, '2026-11-16 14:00:00', 1, '2026-11-16 14:00:00'),
+(32, 16, 16, 4, 'final', 'simulator', 'FH-FN-0032-22', '880100800003222', NULL, 175000.00, 'verified', NULL, '2026-11-19 14:00:00', 1, '2026-11-19 14:00:00'),
+(33, 17, 17, 5, 'dp', 'simulator', 'FH-DP-0033-11', '900100800003311', NULL, 550000.00, 'verified', NULL, '2026-11-17 14:00:00', 1, '2026-11-17 14:00:00'),
+(34, 17, 17, 5, 'final', 'simulator', 'FH-FN-0034-22', '900100800003422', NULL, 550000.00, 'verified', NULL, '2026-11-20 14:00:00', 1, '2026-11-20 14:00:00'),
+(35, 18, 18, 6, 'dp', 'simulator', 'FH-DP-0035-11', NULL, 'http://freelancehub.test/pages/payment-simulator.php?ref=FH-DP-0035-11', 125000.00, 'verified', NULL, '2026-11-18 14:00:00', 1, '2026-11-18 14:00:00'),
+(36, 18, 18, 6, 'final', 'simulator', 'FH-FN-0036-22', NULL, 'http://freelancehub.test/pages/payment-simulator.php?ref=FH-FN-0036-22', 125000.00, 'verified', NULL, '2026-11-21 14:00:00', 1, '2026-11-21 14:00:00'),
+(37, 19, 19, 1, 'dp', 'simulator', 'FH-DP-0037-11', '390100800003711', NULL, 350000.00, 'verified', NULL, '2026-11-19 14:00:00', 1, '2026-11-19 14:00:00'),
+(38, 19, 19, 1, 'final', 'simulator', 'FH-FN-0038-22', '390100800003822', NULL, 350000.00, 'verified', NULL, '2026-11-22 14:00:00', 1, '2026-11-22 14:00:00'),
+(39, 20, 20, 2, 'dp', 'simulator', 'FH-DP-0039-11', '890100800003911', NULL, 175000.00, 'verified', NULL, '2026-11-20 14:00:00', 1, '2026-11-20 14:00:00'),
+(40, 20, 20, 2, 'final', 'simulator', 'FH-FN-0040-22', '890100800004022', NULL, 175000.00, 'verified', NULL, '2026-11-23 14:00:00', 1, '2026-11-23 14:00:00'),
+(41, 21, 21, 3, 'dp', 'simulator', 'FH-DP-0041-11', '262100800004111', NULL, 500000.00, 'verified', NULL, '2026-11-21 14:00:00', 1, '2026-11-21 14:00:00'),
+(42, 21, 21, 3, 'final', 'simulator', 'FH-FN-0042-22', '262100800004222', NULL, 500000.00, 'verified', NULL, '2026-11-24 14:00:00', 1, '2026-11-24 14:00:00'),
+(43, 22, 22, 4, 'dp', 'simulator', 'FH-DP-0043-11', '880100800004311', NULL, 200000.00, 'verified', NULL, '2026-11-22 14:00:00', 1, '2026-11-22 14:00:00'),
+(44, 22, 22, 4, 'final', 'simulator', 'FH-FN-0044-22', '880100800004422', NULL, 200000.00, 'verified', NULL, '2026-11-25 14:00:00', 1, '2026-11-25 14:00:00'),
+(45, 23, 23, 5, 'dp', 'simulator', 'FH-DP-0045-11', '900100800004511', NULL, 325000.00, 'verified', NULL, '2026-11-23 14:00:00', 1, '2026-11-23 14:00:00'),
+(46, 23, 23, 5, 'final', 'simulator', 'FH-FN-0046-22', '900100800004622', NULL, 325000.00, 'verified', NULL, '2026-11-26 14:00:00', 1, '2026-11-26 14:00:00'),
+(47, 24, 24, 6, 'dp', 'simulator', 'FH-DP-0047-11', NULL, 'http://freelancehub.test/pages/payment-simulator.php?ref=FH-DP-0047-11', 150000.00, 'verified', NULL, '2026-11-24 14:00:00', 1, '2026-11-24 14:00:00'),
+(48, 24, 24, 6, 'final', 'simulator', 'FH-FN-0048-22', NULL, 'http://freelancehub.test/pages/payment-simulator.php?ref=FH-FN-0048-22', 150000.00, 'verified', NULL, '2026-11-27 14:00:00', 1, '2026-11-27 14:00:00'),
+(49, 25, 25, 1, 'dp', 'simulator', 'FH-DP-0049-11', '390100800004911', NULL, 900000.00, 'verified', NULL, '2026-11-25 14:00:00', 1, '2026-11-25 14:00:00'),
+(50, 25, 25, 1, 'final', 'simulator', 'FH-FN-0050-22', '390100800005022', NULL, 900000.00, 'verified', NULL, '2026-11-28 14:00:00', 1, '2026-11-28 14:00:00'),
+(51, 26, 26, 2, 'dp', 'simulator', 'FH-DP-0051-11', '890100800005111', NULL, 175000.00, 'verified', NULL, '2026-11-26 14:00:00', 1, '2026-11-26 14:00:00'),
+(52, 26, 26, 2, 'final', 'simulator', 'FH-FN-0052-22', '890100800005222', NULL, 175000.00, 'verified', NULL, '2026-11-29 14:00:00', 1, '2026-11-29 14:00:00'),
+(53, 27, 27, 3, 'dp', 'simulator', 'FH-DP-0053-11', '262100800005311', NULL, 375000.00, 'verified', NULL, '2026-11-27 14:00:00', 1, '2026-11-27 14:00:00'),
+(54, 27, 27, 3, 'final', 'simulator', 'FH-FN-0054-22', '262100800005422', NULL, 375000.00, 'verified', NULL, '2026-11-30 14:00:00', 1, '2026-11-30 14:00:00'),
+(55, 28, 28, 4, 'dp', 'simulator', 'FH-DP-0055-11', '880100800005511', NULL, 250000.00, 'verified', NULL, '2026-11-28 14:00:00', 1, '2026-11-28 14:00:00'),
+(56, 28, 28, 4, 'final', 'simulator', 'FH-FN-0056-22', '880100800005622', NULL, 250000.00, 'verified', NULL, '2026-12-01 14:00:00', 1, '2026-12-01 14:00:00'),
+(57, 29, 29, 5, 'dp', 'simulator', 'FH-DP-0057-11', '900100800005711', NULL, 425000.00, 'verified', NULL, '2026-11-29 14:00:00', 1, '2026-11-29 14:00:00'),
+(58, 29, 29, 5, 'final', 'simulator', 'FH-FN-0058-22', '900100800005822', NULL, 425000.00, 'verified', NULL, '2026-12-02 14:00:00', 1, '2026-12-02 14:00:00'),
+(59, 30, 30, 6, 'dp', 'simulator', 'FH-DP-0059-11', NULL, 'http://freelancehub.test/pages/payment-simulator.php?ref=FH-DP-0059-11', 200000.00, 'verified', NULL, '2026-11-30 14:00:00', 1, '2026-11-30 14:00:00'),
+(60, 30, 30, 6, 'final', 'simulator', 'FH-FN-0060-22', NULL, 'http://freelancehub.test/pages/payment-simulator.php?ref=FH-FN-0060-22', 200000.00, 'verified', NULL, '2026-12-03 14:00:00', 1, '2026-12-03 14:00:00'),
+(61, 63, 62, 1, 'dp', 'simulator', 'FH-DP-0063-99', '3901008000006310', NULL, 375000.00, 'awaiting_payment', '2026-12-18 23:59:59', NULL, NULL, NULL),
+(62, 64, 63, 30, 'dp', 'manual', 'FH-DP-0064-99', NULL, NULL, 375000.00, 'pending_verification', '2026-12-18 23:59:59', NULL, NULL, NULL),
+(63, 65, 64, 2, 'dp', 'simulator', 'FH-DP-0065-99', '8901008000006510', NULL, 375000.00, 'verified', NULL, '2026-12-14 10:00:00', 1, '2026-12-14 10:05:00'),
+(64, 66, 65, 3, 'dp', 'simulator', 'FH-DP-0066-99', '2621008000006610', NULL, 375000.00, 'verified', NULL, '2026-12-14 10:00:00', 1, '2026-12-14 10:05:00'),
+(65, 67, 66, 4, 'dp', 'simulator', 'FH-DP-0067-99', '8801008000006710', NULL, 375000.00, 'verified', NULL, '2026-12-14 10:00:00', 1, '2026-12-14 10:05:00'),
+(66, 67, 66, 6, 'final', 'simulator', 'FH-FN-0067-99', NULL, 'http://freelancehub.test/pages/payment-simulator.php?ref=FH-FN-0067-99', 375000.00, 'awaiting_payment', '2026-12-18 23:59:59', NULL, NULL, NULL),
+(67, 68, 67, 5, 'dp', 'simulator', 'FH-DP-0068-99', '9001008000006810', NULL, 375000.00, 'verified', NULL, '2026-12-14 10:00:00', 1, '2026-12-14 10:05:00'),
+(68, 68, 67, 30, 'final', 'manual', 'FH-FN-0068-99', NULL, NULL, 375000.00, 'pending_verification', '2026-12-18 23:59:59', NULL, NULL, NULL),
+(69, 69, 68, 1, 'dp', 'simulator', 'FH-DP-0069-99', '3901008000006910', NULL, 375000.00, 'verified', NULL, '2026-12-14 10:00:00', 1, '2026-12-14 10:05:00'),
+(70, 69, 68, 6, 'final', 'simulator', 'FH-FN-0069-99', NULL, 'http://freelancehub.test/pages/payment-simulator.php?ref=FH-FN-0069-99', 375000.00, 'verified', NULL, '2026-12-14 10:00:00', 1, '2026-12-14 10:05:00'),
+(71, 70, 69, 2, 'dp', 'simulator', 'FH-DP-0070-99', '8901008000007010', NULL, 375000.00, 'verified', NULL, '2026-12-14 10:00:00', 1, '2026-12-14 10:05:00'),
+(72, 70, 69, 1, 'final', 'simulator', 'FH-FN-0070-99', '3901008000007020', NULL, 375000.00, 'verified', NULL, '2026-12-14 10:00:00', 1, '2026-12-14 10:05:00');
+
+INSERT INTO payment_proofs (id, payment_id, file_path, original_file_name, mime_type, file_size, status, reviewed_by, submitted_at, verification_due_at, reviewed_at) VALUES
+(1, 1, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0001.png', 'image/png', 102400, 'approved', 1, '2026-11-01 13:30:00', '2026-11-02 13:30:00', '2026-11-01 14:00:00'),
+(2, 3, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0002.png', 'image/png', 102400, 'approved', 1, '2026-11-02 13:30:00', '2026-11-03 13:30:00', '2026-11-02 14:00:00'),
+(3, 5, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0003.png', 'image/png', 102400, 'approved', 1, '2026-11-03 13:30:00', '2026-11-04 13:30:00', '2026-11-03 14:00:00'),
+(4, 7, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0004.png', 'image/png', 102400, 'approved', 1, '2026-11-04 13:30:00', '2026-11-05 13:30:00', '2026-11-04 14:00:00'),
+(5, 9, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0005.png', 'image/png', 102400, 'approved', 1, '2026-11-05 13:30:00', '2026-11-06 13:30:00', '2026-11-05 14:00:00'),
+(6, 11, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0006.png', 'image/png', 102400, 'approved', 1, '2026-11-06 13:30:00', '2026-11-07 13:30:00', '2026-11-06 14:00:00'),
+(7, 13, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0007.png', 'image/png', 102400, 'approved', 1, '2026-11-07 13:30:00', '2026-11-08 13:30:00', '2026-11-07 14:00:00'),
+(8, 15, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0008.png', 'image/png', 102400, 'approved', 1, '2026-11-08 13:30:00', '2026-11-09 13:30:00', '2026-11-08 14:00:00'),
+(9, 17, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0009.png', 'image/png', 102400, 'approved', 1, '2026-11-09 13:30:00', '2026-11-10 13:30:00', '2026-11-09 14:00:00'),
+(10, 19, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0010.png', 'image/png', 102400, 'approved', 1, '2026-11-10 13:30:00', '2026-11-11 13:30:00', '2026-11-10 14:00:00'),
+(11, 21, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0011.png', 'image/png', 102400, 'approved', 1, '2026-11-11 13:30:00', '2026-11-12 13:30:00', '2026-11-11 14:00:00'),
+(12, 23, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0012.png', 'image/png', 102400, 'approved', 1, '2026-11-12 13:30:00', '2026-11-13 13:30:00', '2026-11-12 14:00:00'),
+(13, 25, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0013.png', 'image/png', 102400, 'approved', 1, '2026-11-13 13:30:00', '2026-11-14 13:30:00', '2026-11-13 14:00:00'),
+(14, 27, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0014.png', 'image/png', 102400, 'approved', 1, '2026-11-14 13:30:00', '2026-11-15 13:30:00', '2026-11-14 14:00:00'),
+(15, 29, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0015.png', 'image/png', 102400, 'approved', 1, '2026-11-15 13:30:00', '2026-11-16 13:30:00', '2026-11-15 14:00:00'),
+(16, 31, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0016.png', 'image/png', 102400, 'approved', 1, '2026-11-16 13:30:00', '2026-11-17 13:30:00', '2026-11-16 14:00:00'),
+(17, 33, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0017.png', 'image/png', 102400, 'approved', 1, '2026-11-17 13:30:00', '2026-11-18 13:30:00', '2026-11-17 14:00:00'),
+(18, 35, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0018.png', 'image/png', 102400, 'approved', 1, '2026-11-18 13:30:00', '2026-11-19 13:30:00', '2026-11-18 14:00:00'),
+(19, 37, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0019.png', 'image/png', 102400, 'approved', 1, '2026-11-19 13:30:00', '2026-11-20 13:30:00', '2026-11-19 14:00:00'),
+(20, 39, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0020.png', 'image/png', 102400, 'approved', 1, '2026-11-20 13:30:00', '2026-11-21 13:30:00', '2026-11-20 14:00:00'),
+(21, 41, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0021.png', 'image/png', 102400, 'approved', 1, '2026-11-21 13:30:00', '2026-11-22 13:30:00', '2026-11-21 14:00:00'),
+(22, 43, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0022.png', 'image/png', 102400, 'approved', 1, '2026-11-22 13:30:00', '2026-11-23 13:30:00', '2026-11-22 14:00:00'),
+(23, 45, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0023.png', 'image/png', 102400, 'approved', 1, '2026-11-23 13:30:00', '2026-11-24 13:30:00', '2026-11-23 14:00:00'),
+(24, 47, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0024.png', 'image/png', 102400, 'approved', 1, '2026-11-24 13:30:00', '2026-11-25 13:30:00', '2026-11-24 14:00:00'),
+(25, 49, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0025.png', 'image/png', 102400, 'approved', 1, '2026-11-25 13:30:00', '2026-11-26 13:30:00', '2026-11-25 14:00:00'),
+(26, 51, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0026.png', 'image/png', 102400, 'approved', 1, '2026-11-26 13:30:00', '2026-11-27 13:30:00', '2026-11-26 14:00:00'),
+(27, 53, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0027.png', 'image/png', 102400, 'approved', 1, '2026-11-27 13:30:00', '2026-11-28 13:30:00', '2026-11-27 14:00:00'),
+(28, 55, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0028.png', 'image/png', 102400, 'approved', 1, '2026-11-28 13:30:00', '2026-11-29 13:30:00', '2026-11-28 14:00:00'),
+(29, 57, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0029.png', 'image/png', 102400, 'approved', 1, '2026-11-29 13:30:00', '2026-11-30 13:30:00', '2026-11-29 14:00:00'),
+(30, 59, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0030.png', 'image/png', 102400, 'approved', 1, '2026-11-30 13:30:00', '2026-12-01 13:30:00', '2026-11-30 14:00:00'),
+(31, 62, 'assets/images/portfolio/portfolio-1.svg', 'bukti-dp-0064.png', 'image/png', 104200, 'pending', NULL, '2026-12-14 09:30:00', '2026-12-16 09:30:00', NULL),
+(32, 68, 'assets/images/portfolio/portfolio-3.svg', 'bukti-final-0068.png', 'image/png', 108500, 'pending', NULL, '2026-12-14 15:00:00', '2026-12-16 15:00:00', NULL);
+
+INSERT INTO withdrawals (id, order_id, freelancer_id, amount, status, batch_code, bank_name, bank_account_holder, bank_account_number, transfer_reference, processed_by, created_at, processed_at) VALUES
+(1, 1, 3, 750000.00, 'paid', 'BATCH-2026-11-01', 'Bank Mandiri', 'Rafiq Muzayyan', '1000037035', 'TRF-FH-2026-0001', 1, '2026-11-06 10:00:00', '2026-11-06 15:00:00'),
+(2, 2, 2, 450000.00, 'paid', 'BATCH-2026-11-01', 'Bank BCA', 'Nadia Aulia', '1000024690', 'TRF-FH-2026-0002', 1, '2026-11-07 10:00:00', '2026-11-07 15:00:00'),
+(3, 3, 4, 900000.00, 'paid', 'BATCH-2026-11-01', 'Bank BRI', 'Melgi Darista', '1000049380', 'TRF-FH-2026-0003', 1, '2026-11-08 10:00:00', '2026-11-08 15:00:00'),
+(4, 4, 5, 1200000.00, 'paid', 'BATCH-2026-11-01', 'Bank BSI', 'Mamduh Alfarizi', '1000061725', 'TRF-FH-2026-0004', 1, '2026-11-09 10:00:00', '2026-11-09 15:00:00'),
+(5, 5, 6, 850000.00, 'paid', 'BATCH-2026-11-01', 'Bank BNI', 'Farhan Pratama', '1000074070', 'TRF-FH-2026-0005', 1, '2026-11-10 10:00:00', '2026-11-10 15:00:00'),
+(6, 6, 7, 500000.00, 'paid', 'BATCH-2026-11-01', 'Bank BCA', 'Siti Rahmawati', '1000086415', 'TRF-FH-2026-0006', 1, '2026-11-11 10:00:00', '2026-11-11 15:00:00'),
+(7, 7, 8, 650000.00, 'paid', 'BATCH-2026-11-01', 'Bank Mandiri', 'Rizky Ramadhan', '1000098760', 'TRF-FH-2026-0007', 1, '2026-11-12 10:00:00', '2026-11-12 15:00:00'),
+(8, 8, 9, 300000.00, 'paid', 'BATCH-2026-11-01', 'Bank BRI', 'Putri Maharani', '1000111105', 'TRF-FH-2026-0008', 1, '2026-11-13 10:00:00', '2026-11-13 15:00:00'),
+(9, 9, 10, 1500000.00, 'paid', 'BATCH-2026-11-01', 'Bank BNI', 'Dimas Saputra', '1000123450', 'TRF-FH-2026-0009', 1, '2026-11-14 10:00:00', '2026-11-14 15:00:00'),
+(10, 10, 11, 400000.00, 'paid', 'BATCH-2026-11-01', 'Bank BSI', 'Aulia Khairunnisa', '1000135795', 'TRF-FH-2026-0010', 1, '2026-11-15 10:00:00', '2026-11-15 15:00:00'),
+(11, 11, 12, 800000.00, 'paid', 'BATCH-2026-11-02', 'Bank BCA', 'Fajar Nugroho', '1000148140', 'TRF-FH-2026-0011', 1, '2026-11-16 10:00:00', '2026-11-16 15:00:00'),
+(12, 12, 13, 550000.00, 'paid', 'BATCH-2026-11-02', 'Bank Mandiri', 'Intan Permata', '1000160485', 'TRF-FH-2026-0012', 1, '2026-11-17 10:00:00', '2026-11-17 15:00:00'),
+(13, 13, 14, 600000.00, 'paid', 'BATCH-2026-11-02', 'Bank BRI', 'Bagas Mahendra', '1000172830', 'TRF-FH-2026-0013', 1, '2026-11-18 10:00:00', '2026-11-18 15:00:00'),
+(14, 14, 15, 450000.00, 'paid', 'BATCH-2026-11-02', 'Bank BNI', 'Dewi Lestari', '1000185175', 'TRF-FH-2026-0014', 1, '2026-11-19 10:00:00', '2026-11-19 15:00:00'),
+(15, 15, 16, 950000.00, 'paid', 'BATCH-2026-11-02', 'Bank BSI', 'Ilham Kurniawan', '1000197520', 'TRF-FH-2026-0015', 1, '2026-11-20 10:00:00', '2026-11-20 15:00:00'),
+(16, 16, 17, 350000.00, 'paid', 'BATCH-2026-11-02', 'Bank BCA', 'Nabila Azzahra', '1000209865', 'TRF-FH-2026-0016', 1, '2026-11-21 10:00:00', '2026-11-21 15:00:00'),
+(17, 17, 18, 1100000.00, 'paid', 'BATCH-2026-11-02', 'Bank Mandiri', 'Arif Hidayat', '1000222210', 'TRF-FH-2026-0017', 1, '2026-11-22 10:00:00', '2026-11-22 15:00:00'),
+(18, 18, 19, 250000.00, 'paid', 'BATCH-2026-11-02', 'Bank BRI', 'Citra Kusuma', '1000234555', 'TRF-FH-2026-0018', 1, '2026-11-23 10:00:00', '2026-11-23 15:00:00'),
+(19, 19, 20, 700000.00, 'paid', 'BATCH-2026-11-02', 'Bank BNI', 'Hendra Wijaya', '1000246900', 'TRF-FH-2026-0019', 1, '2026-11-24 10:00:00', '2026-11-24 15:00:00'),
+(20, 20, 21, 350000.00, 'paid', 'BATCH-2026-11-02', 'Bank BSI', 'Tiara Anjani', '1000259245', 'TRF-FH-2026-0020', 1, '2026-11-25 10:00:00', '2026-11-25 15:00:00'),
+(21, 21, 22, 1000000.00, 'paid', 'BATCH-2026-11-03', 'Bank BCA', 'Yusuf Mansyur', '1000271590', 'TRF-FH-2026-0021', 1, '2026-11-26 10:00:00', '2026-11-26 15:00:00'),
+(22, 22, 23, 400000.00, 'paid', 'BATCH-2026-11-03', 'Bank Mandiri', 'Kartika Sari', '1000283935', 'TRF-FH-2026-0022', 1, '2026-11-27 10:00:00', '2026-11-27 15:00:00'),
+(23, 23, 24, 650000.00, 'paid', 'BATCH-2026-11-03', 'Bank BRI', 'Rehan Firdaus', '1000296280', 'TRF-FH-2026-0023', 1, '2026-11-28 10:00:00', '2026-11-28 15:00:00'),
+(24, 24, 25, 300000.00, 'paid', 'BATCH-2026-11-03', 'Bank BNI', 'Laila Safitri', '1000308625', 'TRF-FH-2026-0024', 1, '2026-11-29 10:00:00', '2026-11-29 15:00:00'),
+(25, 25, 26, 1800000.00, 'paid', 'BATCH-2026-11-03', 'Bank BSI', 'Tegar Prakoso', '1000320970', 'TRF-FH-2026-0025', 1, '2026-11-30 10:00:00', '2026-11-30 15:00:00'),
+(26, 26, 27, 350000.00, 'paid', 'BATCH-2026-11-03', 'Bank BCA', 'Maya Puspita', '1000333315', 'TRF-FH-2026-0026', 1, '2026-12-01 10:00:00', '2026-12-01 15:00:00'),
+(27, 27, 28, 750000.00, 'paid', 'BATCH-2026-11-03', 'Bank Mandiri', 'Alif Maulana', '1000345660', 'TRF-FH-2026-0027', 1, '2026-12-02 10:00:00', '2026-12-02 15:00:00'),
+(28, 28, 29, 500000.00, 'paid', 'BATCH-2026-11-03', 'Bank BRI', 'Zahra Salsabila', '1000358005', 'TRF-FH-2026-0028', 1, '2026-12-03 10:00:00', '2026-12-03 15:00:00'),
+(29, 29, 30, 850000.00, 'pending', NULL, 'Bank BNI', 'Kevin Gunawan', '1000370350', NULL, NULL, '2026-12-04 10:00:00', NULL),
+(30, 30, 31, 400000.00, 'pending', NULL, 'Bank BSI', 'Dina Oktaviani', '1000382695', NULL, NULL, '2026-12-05 10:00:00', NULL);
+
+INSERT INTO reviews (id, order_id, client_id, freelancer_id, rating, comment, created_at) VALUES
+(1, 1, 32, 3, 5, 'Komunikasi sangat responsif, hasil memuaskan dan selesai sebelum deadline.', '2026-11-06 15:00:00'),
+(2, 2, 32, 2, 5, 'Kualitas desain sangat rapi dan sesuai dengan identitas bisnis kami.', '2026-11-07 15:00:00'),
+(3, 3, 32, 4, 5, 'Pengerjaan profesional, revisi minor ditangani dengan cepat dan teliti.', '2026-11-08 15:00:00'),
+(4, 4, 32, 5, 4, 'Sangat direkomendasikan! Hasil akhir langsung siap dipakai untuk operasional.', '2026-11-09 15:00:00'),
+(5, 5, 32, 6, 5, 'Pelayanan ramah, dokumentasi jelas, dan sesuai ruang lingkup Agreement.', '2026-11-10 15:00:00'),
+(6, 6, 32, 7, 5, 'Komunikasi sangat responsif, hasil memuaskan dan selesai sebelum deadline.', '2026-11-11 15:00:00'),
+(7, 7, 32, 8, 5, 'Kualitas desain sangat rapi dan sesuai dengan identitas bisnis kami.', '2026-11-12 15:00:00'),
+(8, 8, 32, 9, 4, 'Pengerjaan profesional, revisi minor ditangani dengan cepat dan teliti.', '2026-11-13 15:00:00'),
+(9, 9, 32, 10, 5, 'Sangat direkomendasikan! Hasil akhir langsung siap dipakai untuk operasional.', '2026-11-14 15:00:00'),
+(10, 10, 32, 11, 5, 'Pelayanan ramah, dokumentasi jelas, dan sesuai ruang lingkup Agreement.', '2026-11-15 15:00:00'),
+(11, 11, 21, 12, 5, 'Komunikasi sangat responsif, hasil memuaskan dan selesai sebelum deadline.', '2026-11-16 15:00:00'),
+(12, 12, 22, 13, 4, 'Kualitas desain sangat rapi dan sesuai dengan identitas bisnis kami.', '2026-11-17 15:00:00'),
+(13, 13, 23, 14, 5, 'Pengerjaan profesional, revisi minor ditangani dengan cepat dan teliti.', '2026-11-18 15:00:00'),
+(14, 14, 24, 15, 5, 'Sangat direkomendasikan! Hasil akhir langsung siap dipakai untuk operasional.', '2026-11-19 15:00:00'),
+(15, 15, 25, 16, 5, 'Pelayanan ramah, dokumentasi jelas, dan sesuai ruang lingkup Agreement.', '2026-11-20 15:00:00'),
+(16, 16, 26, 17, 4, 'Komunikasi sangat responsif, hasil memuaskan dan selesai sebelum deadline.', '2026-11-21 15:00:00'),
+(17, 17, 27, 18, 5, 'Kualitas desain sangat rapi dan sesuai dengan identitas bisnis kami.', '2026-11-22 15:00:00'),
+(18, 18, 28, 19, 5, 'Pengerjaan profesional, revisi minor ditangani dengan cepat dan teliti.', '2026-11-23 15:00:00'),
+(19, 19, 29, 20, 5, 'Sangat direkomendasikan! Hasil akhir langsung siap dipakai untuk operasional.', '2026-11-24 15:00:00'),
+(20, 20, 20, 21, 4, 'Pelayanan ramah, dokumentasi jelas, dan sesuai ruang lingkup Agreement.', '2026-11-25 15:00:00'),
+(21, 21, 21, 22, 5, 'Komunikasi sangat responsif, hasil memuaskan dan selesai sebelum deadline.', '2026-11-26 15:00:00'),
+(22, 22, 22, 23, 5, 'Kualitas desain sangat rapi dan sesuai dengan identitas bisnis kami.', '2026-11-27 15:00:00'),
+(23, 23, 23, 24, 5, 'Pengerjaan profesional, revisi minor ditangani dengan cepat dan teliti.', '2026-11-28 15:00:00'),
+(24, 24, 24, 25, 4, 'Sangat direkomendasikan! Hasil akhir langsung siap dipakai untuk operasional.', '2026-11-29 15:00:00'),
+(25, 25, 25, 26, 5, 'Pelayanan ramah, dokumentasi jelas, dan sesuai ruang lingkup Agreement.', '2026-11-30 15:00:00'),
+(26, 26, 26, 27, 5, 'Komunikasi sangat responsif, hasil memuaskan dan selesai sebelum deadline.', '2026-12-01 15:00:00'),
+(27, 27, 27, 28, 5, 'Kualitas desain sangat rapi dan sesuai dengan identitas bisnis kami.', '2026-12-02 15:00:00'),
+(28, 28, 28, 29, 4, 'Pengerjaan profesional, revisi minor ditangani dengan cepat dan teliti.', '2026-12-03 15:00:00'),
+(29, 29, 29, 30, 5, 'Sangat direkomendasikan! Hasil akhir langsung siap dipakai untuk operasional.', '2026-12-04 15:00:00'),
+(30, 30, 20, 31, 5, 'Pelayanan ramah, dokumentasi jelas, dan sesuai ruang lingkup Agreement.', '2026-12-05 15:00:00');
+
+INSERT INTO notifications (id, user_id, type, title, body, action_url, read_at, created_at) VALUES
+(1, 32, 'order_update', 'Update Pesanan #FH-2026-0001', 'Pesanan #FH-2026-0001 telah diperbarui dan pembayaran terverifikasi.', 'client/my-orders.php', '2026-12-10 10:00:00', '2026-12-01 14:00:00'),
+(2, 32, 'order_update', 'Update Pesanan #FH-2026-0002', 'Pesanan #FH-2026-0002 telah diperbarui dan pembayaran terverifikasi.', 'client/my-orders.php', '2026-12-10 10:00:00', '2026-12-01 20:00:00'),
+(3, 32, 'order_update', 'Update Pesanan #FH-2026-0003', 'Pesanan #FH-2026-0003 telah diperbarui dan pembayaran terverifikasi.', 'client/my-orders.php', '2026-12-10 10:00:00', '2026-12-02 02:00:00'),
+(4, 32, 'order_update', 'Update Pesanan #FH-2026-0004', 'Pesanan #FH-2026-0004 telah diperbarui dan pembayaran terverifikasi.', 'client/my-orders.php', '2026-12-10 10:00:00', '2026-12-02 08:00:00'),
+(5, 32, 'order_update', 'Update Pesanan #FH-2026-0005', 'Pesanan #FH-2026-0005 telah diperbarui dan pembayaran terverifikasi.', 'client/my-orders.php', '2026-12-10 10:00:00', '2026-12-02 14:00:00'),
+(6, 32, 'order_update', 'Update Pesanan #FH-2026-0006', 'Pesanan #FH-2026-0006 telah diperbarui dan pembayaran terverifikasi.', 'client/my-orders.php', '2026-12-10 10:00:00', '2026-12-02 20:00:00'),
+(7, 32, 'order_update', 'Update Pesanan #FH-2026-0007', 'Pesanan #FH-2026-0007 telah diperbarui dan pembayaran terverifikasi.', 'client/my-orders.php', '2026-12-10 10:00:00', '2026-12-03 02:00:00'),
+(8, 32, 'order_update', 'Update Pesanan #FH-2026-0008', 'Pesanan #FH-2026-0008 telah diperbarui dan pembayaran terverifikasi.', 'client/my-orders.php', '2026-12-10 10:00:00', '2026-12-03 08:00:00'),
+(9, 32, 'order_update', 'Update Pesanan #FH-2026-0009', 'Pesanan #FH-2026-0009 telah diperbarui dan pembayaran terverifikasi.', 'client/my-orders.php', '2026-12-10 10:00:00', '2026-12-03 14:00:00'),
+(10, 32, 'order_update', 'Update Pesanan #FH-2026-0010', 'Pesanan #FH-2026-0010 telah diperbarui dan pembayaran terverifikasi.', 'client/my-orders.php', '2026-12-10 10:00:00', '2026-12-03 20:00:00'),
+(11, 32, 'order_update', 'Update Pesanan #FH-2026-0011', 'Pesanan #FH-2026-0011 telah diperbarui dan pembayaran terverifikasi.', 'client/my-orders.php', '2026-12-10 10:00:00', '2026-12-04 02:00:00'),
+(12, 32, 'order_update', 'Update Pesanan #FH-2026-0012', 'Pesanan #FH-2026-0012 telah diperbarui dan pembayaran terverifikasi.', 'client/my-orders.php', '2026-12-10 10:00:00', '2026-12-04 08:00:00'),
+(13, 32, 'order_update', 'Update Pesanan #FH-2026-0013', 'Pesanan #FH-2026-0013 telah diperbarui dan pembayaran terverifikasi.', 'client/my-orders.php', NULL, '2026-12-04 14:00:00'),
+(14, 32, 'order_update', 'Update Pesanan #FH-2026-0014', 'Pesanan #FH-2026-0014 telah diperbarui dan pembayaran terverifikasi.', 'client/my-orders.php', NULL, '2026-12-04 20:00:00'),
+(15, 32, 'order_update', 'Update Pesanan #FH-2026-0015', 'Pesanan #FH-2026-0015 telah diperbarui dan pembayaran terverifikasi.', 'client/my-orders.php', NULL, '2026-12-05 02:00:00'),
+(16, 3, 'order_activity', 'Payout Pesanan #FH-2026-0016', 'Ada pembaruan status pesanan dan pembayaran dari Client. Silakan periksa dashboard Freelancer.', 'freelance/incoming-orders.php', '2026-12-10 11:00:00', '2026-12-05 08:00:00'),
+(17, 3, 'order_activity', 'Payout Pesanan #FH-2026-0017', 'Ada pembaruan status pesanan dan pembayaran dari Client. Silakan periksa dashboard Freelancer.', 'freelance/incoming-orders.php', '2026-12-10 11:00:00', '2026-12-05 14:00:00'),
+(18, 3, 'order_activity', 'Payout Pesanan #FH-2026-0018', 'Ada pembaruan status pesanan dan pembayaran dari Client. Silakan periksa dashboard Freelancer.', 'freelance/incoming-orders.php', '2026-12-10 11:00:00', '2026-12-05 20:00:00'),
+(19, 3, 'order_activity', 'Payout Pesanan #FH-2026-0019', 'Ada pembaruan status pesanan dan pembayaran dari Client. Silakan periksa dashboard Freelancer.', 'freelance/incoming-orders.php', '2026-12-10 11:00:00', '2026-12-06 02:00:00'),
+(20, 3, 'order_activity', 'Payout Pesanan #FH-2026-0020', 'Ada pembaruan status pesanan dan pembayaran dari Client. Silakan periksa dashboard Freelancer.', 'freelance/incoming-orders.php', '2026-12-10 11:00:00', '2026-12-06 08:00:00'),
+(21, 3, 'order_activity', 'Aktivitas Pesanan #FH-2026-0061', 'Ada pembaruan status pesanan dan pembayaran dari Client. Silakan periksa dashboard Freelancer.', 'freelance/incoming-orders.php', '2026-12-10 11:00:00', '2026-12-06 14:00:00'),
+(22, 3, 'order_activity', 'Aktivitas Pesanan #FH-2026-0062', 'Ada pembaruan status pesanan dan pembayaran dari Client. Silakan periksa dashboard Freelancer.', 'freelance/incoming-orders.php', '2026-12-10 11:00:00', '2026-12-06 20:00:00'),
+(23, 3, 'order_activity', 'Aktivitas Pesanan #FH-2026-0063', 'Ada pembaruan status pesanan dan pembayaran dari Client. Silakan periksa dashboard Freelancer.', 'freelance/incoming-orders.php', '2026-12-10 11:00:00', '2026-12-07 02:00:00'),
+(24, 3, 'order_activity', 'Aktivitas Pesanan #FH-2026-0064', 'Ada pembaruan status pesanan dan pembayaran dari Client. Silakan periksa dashboard Freelancer.', 'freelance/incoming-orders.php', '2026-12-10 11:00:00', '2026-12-07 08:00:00'),
+(25, 3, 'order_activity', 'Aktivitas Pesanan #FH-2026-0065', 'Ada pembaruan status pesanan dan pembayaran dari Client. Silakan periksa dashboard Freelancer.', 'freelance/incoming-orders.php', '2026-12-10 11:00:00', '2026-12-07 14:00:00'),
+(26, 3, 'order_activity', 'Aktivitas Pesanan #FH-2026-0066', 'Ada pembaruan status pesanan dan pembayaran dari Client. Silakan periksa dashboard Freelancer.', 'freelance/incoming-orders.php', '2026-12-10 11:00:00', '2026-12-07 20:00:00'),
+(27, 3, 'order_activity', 'Aktivitas Pesanan #FH-2026-0067', 'Ada pembaruan status pesanan dan pembayaran dari Client. Silakan periksa dashboard Freelancer.', 'freelance/incoming-orders.php', '2026-12-10 11:00:00', '2026-12-08 02:00:00'),
+(28, 3, 'order_activity', 'Aktivitas Pesanan #FH-2026-0068', 'Ada pembaruan status pesanan dan pembayaran dari Client. Silakan periksa dashboard Freelancer.', 'freelance/incoming-orders.php', NULL, '2026-12-08 08:00:00'),
+(29, 3, 'order_activity', 'Aktivitas Pesanan #FH-2026-0069', 'Ada pembaruan status pesanan dan pembayaran dari Client. Silakan periksa dashboard Freelancer.', 'freelance/incoming-orders.php', NULL, '2026-12-08 14:00:00'),
+(30, 3, 'order_activity', 'Aktivitas Pesanan #FH-2026-0070', 'Ada pembaruan status pesanan dan pembayaran dari Client. Silakan periksa dashboard Freelancer.', 'freelance/incoming-orders.php', NULL, '2026-12-08 20:00:00'),
+(31, 1, 'admin_review', 'Antrean Tinjauan Admin #1', 'Terdapat verifikasi pembayaran atau sengketa aktif yang memerlukan tinjauan Admin.', 'admin/disputes.php', NULL, '2026-12-09 02:00:00'),
+(32, 1, 'admin_review', 'Antrean Tinjauan Admin #2', 'Terdapat verifikasi pembayaran atau sengketa aktif yang memerlukan tinjauan Admin.', 'admin/disputes.php', NULL, '2026-12-09 08:00:00'),
+(33, 1, 'admin_review', 'Antrean Tinjauan Admin #3', 'Terdapat verifikasi pembayaran atau sengketa aktif yang memerlukan tinjauan Admin.', 'admin/disputes.php', NULL, '2026-12-09 14:00:00'),
+(34, 1, 'admin_review', 'Antrean Tinjauan Admin #4', 'Terdapat verifikasi pembayaran atau sengketa aktif yang memerlukan tinjauan Admin.', 'admin/disputes.php', NULL, '2026-12-09 20:00:00'),
+(35, 1, 'admin_review', 'Antrean Tinjauan Admin #5', 'Terdapat verifikasi pembayaran atau sengketa aktif yang memerlukan tinjauan Admin.', 'admin/disputes.php', NULL, '2026-12-10 02:00:00');
