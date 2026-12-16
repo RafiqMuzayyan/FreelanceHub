@@ -1,86 +1,114 @@
 # FreelanceHub
 
-**FreelanceHub** adalah platform marketplace jasa freelance berbasis web yang menghubungkan Client dengan Freelancer. Client dapat mencari layanan, memesan jasa, berkomunikasi dengan Freelancer, menyetujui kesepakatan pekerjaan, melakukan pembayaran, memantau progres, dan memberikan ulasan. Freelancer dapat menawarkan layanan, menampilkan portofolio, menerima pesanan, mengirim hasil pekerjaan, serta menerima payout setelah pesanan selesai.
+**FreelanceHub** adalah platform marketplace jasa freelance berbasis web yang menghubungkan **Client** dengan **Freelancer** dalam satu alur transaksi terstruktur. Client dapat menjelajahi layanan, memesan jasa, bernegosiasi lewat chat, menyetujui kesepakatan pekerjaan (*Agreement Form*), melakukan pembayaran bertahap, memantau progres, mengajukan revisi, hingga memberikan ulasan. Freelancer dapat menawarkan layanan, menampilkan portofolio, menerima pesanan, mengunggah progres & pratinjau privat, mengirim hasil akhir, serta menerima pencairan dana (*payout*).
 
-Platform ini juga menyediakan panel Admin untuk mengelola pengguna, kategori, layanan, verifikasi pembayaran, sengketa, dan payout. Pembayaran pada versi proyek ini menggunakan alur transfer yang diverifikasi Admin secara manual/simulasi, bukan integrasi payment gateway.
+Panel **Admin** melengkapi sistem untuk mengelola pengguna, kategori, layanan, verifikasi pembayaran manual, penyelesaian sengketa (*dispute*), tinjauan pembatalan, dan pencairan dana. Pembayaran mendukung **mekanisme hibrida**:
+- **Opsi 1 (Otomatis — Simulator Lokal Offline):** Virtual Account 5 bank nasional (BCA, Mandiri, BRI, BNI, BSI) dan QRIS dinamis berbasis `qrcode.min.js` lokal tanpa koneksi internet.
+- **Opsi 2 (Transfer Bank Manual + Verifikasi Admin):** Transfer ke rekening platform (**Bank Aceh Syariah** & **Bank Syariah Indonesia / BSI**) dengan kewajiban unggah bukti transfer untuk diverifikasi Admin dalam 1 × 24 jam.
 
----
-
-## Status Implementasi di Branch `main`
-
-### Sudah Selesai & Terintegrasi
-- **Autentikasi & Keamanan Sesi (Melgi)**
-  - Registrasi (`auth/register.php`), Login (`auth/login.php`), Logout POST + CSRF (`auth/logout.php`), dan auto-timeout sesi 30 menit (`app/functions/auth.php`).
-  - Guard autentikasi dan peran (`app/guards/auth-check.php`, `app/guards/role-check.php` dengan `require_role('client' | 'freelancer' | 'admin')`).
-- **Modul Order & Project Workflow (Rafiq)**
-  - **Detail Jasa & Order Request:** `pages/service-detail.php`, `client/order-request.php`.
-  - **Daftar Pesanan & Filter:** `client/my-orders.php` (pencarian, filter status, sort tanggal) dan `freelance/incoming-orders.php` (chip filter kategori status).
-  - **Detail Order Freelancer & Pembatalan 2 Arah:** `freelance/order-detail.php` dan `client/order-progress.php` (pembatalan langsung sebelum DP diverifikasi; masuk `cancellation_review` ke Admin setelah DP masuk/diverifikasi).
-  - **Chat Negosiasi 2 Arah:** `client/chat-negotiation.php`, `freelance/chat-negotiation.php`, `pages/chat-messages.php`, dan auto-refresh 3 detik (`assets/js/chat-polling.js`).
-  - **Agreement Form & Review:** `freelance/agreement-form.php`, `client/agreement-review.php` (versioning, batas respons 3 × 24 jam + auto-expire, validasi DP maksimal 50% live via `assets/js/agreement-form.js`, revisi Agreement tak terbatas sebelum disetujui, dan kunci permanen setelah disetujui).
-  - **Update Progres & Work Preview:** `freelance/work-progress-update.php`, `client/order-progress.php` (termasuk state Overdue & Cancelled), `freelance/submit-preview.php`, `client/work-preview.php` (drag-and-drop via `assets/js/dropzone.js`, upload private di `storage/uploads/order-updates/`, download/preview aman via `pages/download-update.php`, dan modal zoom gambar).
-  - **Final Deliverables (Link/URL) & Approval:** `freelance/submit-final-work.php`, `client/final-deliverables.php` (akses terkunci sebelum pelunasan Verified, terbuka setelah Verified, state Dispute beku, dan modal konfirmasi Setujui Hasil → `completed`).
-  - **Revisi Minor (Maksimal 2×):** `client/revision-request.php` dan pengiriman hasil revisi dari Freelancer di `freelance/submit-final-work.php` (`app/functions/revisions.php`).
-  - **Dispute & Klarifikasi:** `client/dispute.php` (`app/functions/disputes.php`, terhubung ke tabel `disputes` dan `messages.dispute_id`).
-  - **Riwayat Transaksi & Rating 1×:** `client/transaction-history-rating.php` (`app/functions/reviews.php`, rating satu arah Client → Freelancer khusus order `completed`).
-- **Komponen Layout & Helper Bersama**
-  - `app/bootstrap.php`, `app/functions/helpers.php`, `app/includes/header.php`, `navbar.php`, `footer.php`, `logout-button.php`, `client-layout-start/end.php`, dan `freelancer-layout-start/end.php`.
-
-### Dalam Pengerjaan / Menunggu Integrasi Tim
-- **User & Marketplace (Melgi):** halaman publik (`index.php`, `explore-services.php`, `search-freelancers.php`, `freelancer-profile.php`, `about.php`, `faq.php`, `terms.php`, `privacy.php`), dashboard Client/Freelancer, serta manajemen profil, jasa, dan portofolio.
-- **Payment & Admin Finance (Mamduh):** `client/dp-payment.php`, `client/dp-verification-status.php`, `client/final-payment.php`, `freelance/earnings-payout-history.php`, serta seluruh panel Admin (`admin/*.php`).
+> **Status Proyek:** Seluruh modul utama (**User & Marketplace**, **Order & Project Workflow**, **Payment & Admin Finance**, **Simulator VA/QRIS Offline**, **Notifikasi**, dan **Halaman Error Kustom**) telah **selesai dan terintegrasi** di branch `main`.
 
 ---
 
-## Panduan Teknis & Titik Integrasi Tim
+## Panduan Setup Lokal (Laragon & XAMPP)
 
-Agar integrasi antar branch tetap mulus tanpa conflict atau error:
+Ikuti langkah berikut secara berurutan agar aplikasi berjalan mulus di komputer lokal (mendukung **Laragon** maupun **XAMPP**).
 
-1. **Konvensi Bootstrap & Hak Akses**
-   - Setiap halaman PHP wajib diawali `require_once __DIR__ . '/../app/bootstrap.php';` (otomatis memuat `BASE_PATH`, `APP_URL`, session, `helpers.php`, `database.php`, `auth.php`, dan `check_session_timeout()`).
-   - Gunakan `require_once BASE_PATH . '/app/guards/role-check.php';` lalu panggil `require_role('client')`, `require_role('freelancer')`, atau `require_role('admin')`.
-   - Untuk tombol keluar, gunakan komponen POST + CSRF siap pakai:
-     `require BASE_PATH . '/app/includes/logout-button.php';` (karena `auth/logout.php` menolak `GET`).
-2. **Aturan `.htaccess` (Penting!)**
-   - Akses HTTP langsung ke folder `app/`, `database/`, dan `storage/` diblokir (`403 Forbidden`).
-   - Form `POST` sebaiknya menggunakan `action=""` pada halaman yang sama lalu memuat handler via `require_once BASE_PATH . '/app/actions/...'`.
-   - File upload private disimpan di `storage/uploads/...` dan disajikan lewat endpoint PHP di `pages/` (contoh: `pages/download-update.php`).
-3. **Pembagian Penyimpanan File Order**
-   - **Progress Update & Work Preview:** upload file nyata (JPG/JPEG, PNG, WEBP, PDF, DOCX, ZIP; maks 20 MB) ke `storage/uploads/order-updates/order-{id}/`.
-   - **Final Deliverables & Hasil Revisi:** menggunakan **Link/URL eksternal** (`http://` atau `https://`) yang disimpan di `order_updates.file_path`.
-4. **Titik Sambung Modul Payment & Admin (untuk Mamduh)**
-   - Tombol dari modul Order sudah mengarah ke:
-     - `client/dp-payment.php?order_id={id}`
-     - `client/dp-verification-status.php?order_id={id}`
-     - `client/final-payment.php?order_id={id}`
-   - **Saat Admin memverifikasi DP:** ubah `orders.status = 'in_progress'`, isi `work_started_at = NOW()` dan `work_deadline_at = DATE_ADD(NOW(), INTERVAL a.estimated_duration_days DAY)`.
-   - **Saat Admin memverifikasi Pelunasan (Final Payment):** ubah `orders.status = 'awaiting_client_approval'` dan isi `client_approval_due_at = DATE_ADD(NOW(), INTERVAL 2 DAY)` agar link hasil final otomatis terbuka di `client/final-deliverables.php`.
-   - **Koordinasi terbuka:** konfirmasikan apakah baris `payments` (tipe `dp`) dibuat saat Client menyetujui Agreement (`approve_agreement()`) atau saat Client membuka `dp-payment.php`.
+### 1. Siapkan Folder Proyek
+Clone atau salin repository ke direktori web server:
+- **Laragon:** `C:\laragon\www\FreelanceHub` (akses via `http://freelancehub.test`)
+- **XAMPP:** `C:\xampp\htdocs\FreelanceHub` (akses via `http://localhost/FreelanceHub`)
+
+### 2. Import Database (17 Tabel + Seeder)
+1. Nyalakan **Apache** dan **MySQL/MariaDB** di Laragon atau XAMPP.
+2. Buka **phpMyAdmin** atau **HeidiSQL**.
+3. Import file skema + seeder database (`database/freelancehub.sql` atau file seeder lengkap 17 tabel `FreelanceHub_Full_17Tabel_Seeder30.sql`).
+4. Skrip SQL akan otomatis membuat database `freelancehub` beserta **17 tabel InnoDB** (`utf8mb4_unicode_ci`) dan data awal (≥ 30 data per tabel).
+
+### 3. Sesuaikan Base URL di `config/app.php`
+Buka file `config/app.php` dan sesuaikan nilai **Base URL (`APP_URL`)** dengan lingkungan yang kamu gunakan:
+- **Jika pakai Laragon (Virtual Host):**
+  ```php
+  'app_url' => 'http://freelancehub.test',
+  ```
+- **Jika pakai XAMPP (`localhost`):**
+  ```php
+  'app_url' => 'http://localhost/FreelanceHub',
+  ```
+Pastikan juga kredensial koneksi database (host `127.0.0.1` / `localhost`, user `root`, password kosong, database `freelancehub`) pada file `.env` atau `config/database.php` sudah sesuai dengan MySQL lokalmu.
+
+### 4. Khusus Pengguna XAMPP — Rename `.htaccess`
+File `.htaccess` bawaan di root proyek disiapkan untuk **Laragon** (`http://freelancehub.test`). Jika kamu menjalankan proyek di **XAMPP** (`http://localhost/FreelanceHub`), lakukan penukaran nama file `.htaccess` di root proyek:
+1. Rename `.htaccess` menjadi `.htaccess.laragon`
+2. Rename `.htaccess.xampp` menjadi `.htaccess`
+
+*(Pengguna Laragon tidak perlu mengganti `.htaccess`, langsung pakai bawaan.)*
+
+### 5. Pastikan Izin Folder Upload & Jalankan
+- Pastikan direktori `storage/uploads/` (beserta subfolder `order-updates/` dan `payment-proofs/`) dapat ditulisi oleh PHP/Apache.
+- Buka aplikasi di browser:
+  - Laragon: `http://freelancehub.test`
+  - XAMPP: `http://localhost/FreelanceHub`
+
+---
+
+## Daftar Akun Demo Utama
+
+Seluruh akun demo bawaan dari seeder menggunakan password yang sama: **`password`**
+
+| Peran | Nama Lengkap | Username | Email | Password |
+|---|---|---|---|---|
+| **Admin** | Admin FreelanceHub | `admin` | `admin@freelancehub.test` | `password` |
+| **Client** | Budi Santoso | `budi.client` | `client@freelancehub.test` | `password` |
+| **Freelancer & Client** | Nadia Aulia | `nadia.studio` | `nadia.studio@freelancehub.test` | `password` |
+| **Freelancer & Client** | Rafiq Muzayyan | `rafiq.dev` | `rafiq.dev@freelancehub.test` | `password` |
+| **Freelancer & Client** | Melgi Darista | `melgi.uiux` | `melgi.uiux@freelancehub.test` | `password` |
+| **Freelancer & Client** | Mamduh Alfarizi | `mamduh.fin` | `mamduh.fin@freelancehub.test` | `password` |
+
+> **Tips Uji Coba Cepat:** Gunakan dua browser berbeda (atau satu jendela biasa + satu *Incognito*) untuk login bersamaan sebagai **Client** (`client@freelancehub.test`) dan **Freelancer** (`nadia.studio@freelancehub.test`), lalu buka halaman simulator pembayaran di `/pages/payment-simulator.php` untuk mencoba pelunasan VA/QRIS secara instan.
+
+---
+
+## Fitur yang Sudah Selesai & Terintegrasi
+
+### 1. Autentikasi, Keamanan Sesi & Halaman Error Kustom
+- Registrasi (`auth/register.php`), Login (`auth/login.php`), Logout khusus `POST` + CSRF (`auth/logout.php`), dan auto-timeout sesi 30 menit (`app/functions/auth.php`).
+- Guard autentikasi dan peran (`app/guards/auth-check.php`, `app/guards/role-check.php` dengan `require_role('client' | 'freelancer' | 'admin')`).
+- Halaman error dinamis terintegrasi `.htaccess` (`pages/error.php`, `assets/css/error-page.css`, `assets/js/error-page.js`) untuk kode `401`, `403`, `404`, dan `500`.
+
+### 2. User & Marketplace (Melgi)
+- Halaman publik (`index.php`, `pages/explore-services.php`, `pages/search-freelancers.php`, `pages/service-detail.php`, `pages/freelancer-profile.php`, `pages/about.php`, `pages/faq.php`, `pages/terms.php`, `pages/privacy.php`).
+- Dashboard Client & Freelancer, manajemen profil, aktivasi mode Freelancer, pengelolaan layanan jasa (`services`), serta galeri portofolio (`portfolios`).
+
+### 3. Order & Project Workflow (Rafiq)
+- **Order Request & Daftar Pesanan:** `client/order-request.php`, `client/my-orders.php` (cari, filter status, sort tanggal), dan `freelance/incoming-orders.php`.
+- **Chat Negosiasi 2 Arah:** `client/chat-negotiation.php`, `freelance/chat-negotiation.php`, `pages/chat-messages.php` dengan auto-refresh 3 detik (`assets/js/chat-polling.js`).
+- **Agreement Form & Review:** `freelance/agreement-form.php` dan `client/agreement-review.php` (versioning, batas respons 3 × 24 jam + auto-expire, validasi DP maksimal 50% secara live via `assets/js/agreement-form.js`, dan kunci permanen setelah disetujui).
+- **Progres & Work Preview Privat:** `freelance/work-progress-update.php`, `client/order-progress.php`, `freelance/submit-preview.php`, `client/work-preview.php` (drag-and-drop `assets/js/dropzone.js`, upload privat maks. 20 MB di `storage/uploads/order-updates/`, dan akses aman lewat `pages/download-update.php`).
+- **Final Deliverables, Revisi, Sengketa & Pembatalan 2 Arah:** `freelance/submit-final-work.php`, `client/final-deliverables.php`, `client/revision-request.php` (maks. 2× revisi minor), `client/dispute.php`, `freelance/order-detail.php`, serta riwayat transaksi & rating 1× di `client/transaction-history-rating.php`.
+
+### 4. Payment Hibrida, Panel Admin & Notifikasi (Mamduh & Rafiq)
+- **Pembayaran DP & Pelunasan Hibrida:** `client/dp-payment.php`, `client/dp-verification-status.php`, dan `client/final-payment.php`:
+  - **Opsi 1 (VA & QRIS Otomatis):** Pemilihan kanal `payment_channels` (VA BCA, Mandiri, BRI, BNI, BSI & QRIS Dinamis offline via `qrcode.min.js`) yang dapat dibayar langsung di `pages/payment-simulator.php` untuk verifikasi otomatis dan perpindahan status pesanan.
+  - **Opsi 2 (Transfer Bank Manual):** Instruksi transfer ke **Bank Aceh Syariah** dan **BSI** (a.n. PT FreelanceHub Indonesia) dengan unggah bukti transfer (`payment_proofs`, maks. 3 MB) dan verifikasi Admin.
+- **Panel Admin & Payout:** Manajemen pengguna, kategori, layanan, verifikasi bukti transfer manual, resolusi sengketa (`client_wins` / `freelancer_wins`), tinjauan pembatalan (`cancellation_review`), riwayat *earnings/payout* (`freelance/earnings-payout-history.php`, `withdrawals`), serta notifikasi lintas peran (`notifications`).
 
 ---
 
 ## Teknologi
 
-- PHP Native (Modular Procedural, `declare(strict_types=1);`, tanpa framework)
-- MySQL / MariaDB
-- **MySQLi OOP** (`db(): mysqli` dengan prepared statements)
-- HTML, CSS (desain statis `assets/css/`), dan Vanilla JavaScript (`assets/js/`)
-- Git dan GitHub untuk kolaborasi tim
+- **Backend:** PHP Native (Modular Procedural, `declare(strict_types=1);`, tanpa framework)
+- **Database:** MySQL / MariaDB (Engine `InnoDB`, `utf8mb4_unicode_ci`)
+- **Driver DB:** MySQLi OOP (`db(): mysqli` dengan 100% prepared statements)
+- **Frontend:** HTML5, CSS3 (`assets/css/`), Vanilla JavaScript (`assets/js/`), dan `qrcode.min.js` lokal (*full offline*)
+- **Web Server Lokal:** Apache (Laragon / XAMPP) dengan proteksi `.htaccess`
+- **Kolaborasi:** Git & GitHub
 
 ---
 
-## Setup Lokal Singkat
+## ERD — Entity Relationship Diagram (17 Tabel)
 
-1. Clone repository dan pastikan berada di branch masing-masing (`git pull origin main` untuk mengambil update terbaru).
-2. Import skema database dari `database/freelancehub.sql` ke MySQL/MariaDB.
-3. Buat file `.env` di root proyek sesuai konfigurasi database lokal dan `APP_URL` (jangan commit `.env` ke Git).
-4. Pastikan folder `storage/uploads/` dapat ditulis oleh PHP/Apache.
-
----
-
-## ERD — Entity Relationship Diagram
-
-Database dirancang menggunakan 16 tabel utama. Diagram berikut menggambarkan relasi antarentitas pada rancangan database FreelanceHub.
+Database dirancang menggunakan **17 tabel utama** ternormalisasi lengkap dengan *foreign key* dan *composite unique key*.
 
 ```mermaid
 erDiagram
@@ -100,6 +128,7 @@ erDiagram
     ORDERS ||--o{ REVISION_REQUESTS : has_revisions
     REVISION_REQUESTS o|--o{ ORDER_UPDATES : delivered_by
 
+    PAYMENT_CHANNELS o|--o{ PAYMENTS : used_by
     ORDERS ||--o{ PAYMENTS : has_transactions
     AGREEMENTS o|--o{ PAYMENTS : based_on
     PAYMENTS ||--o{ PAYMENT_PROOFS : has_attempts
@@ -114,7 +143,7 @@ erDiagram
     FREELANCER_PROFILES ||--o{ WITHDRAWALS : receives
 ```
 
-### Daftar Tabel
+### Daftar 17 Tabel
 
 | No. | Tabel | Fungsi |
 |---:|---|---|
@@ -123,68 +152,51 @@ erDiagram
 | 3 | `categories` | Kategori layanan |
 | 4 | `services` | Layanan yang dipublikasikan Freelancer |
 | 5 | `portfolios` | Portofolio Freelancer |
-| 6 | `orders` | Data pesanan, status proses, deadline, dan pembatalan |
+| 6 | `orders` | Data pesanan, 15 status siklus hidup, deadline, dan pembatalan |
 | 7 | `agreements` | Agreement Form dan riwayat versinya |
 | 8 | `messages` | Chat order dan tanggapan sengketa |
 | 9 | `order_updates` | Update progres, preview, link final, dan hasil revisi |
 | 10 | `revision_requests` | Permintaan revisi minor dari Client (maks. 2) |
-| 11 | `payments` | DP, pelunasan, dan catatan refund |
-| 12 | `payment_proofs` | Riwayat upload dan verifikasi bukti transfer |
-| 13 | `disputes` | Pengajuan dan keputusan sengketa |
-| 14 | `withdrawals` | Payout Freelancer dan pengelompokan batch |
-| 15 | `reviews` | Rating Client kepada Freelancer |
-| 16 | `notifications` | Notifikasi pengguna |
+| 11 | `payment_channels` | Master kanal pembayaran (5 Bank VA, QRIS, dan Transfer Manual) |
+| 12 | `payments` | DP, pelunasan, nomor VA/QRIS, dan catatan refund |
+| 13 | `payment_proofs` | Riwayat upload dan verifikasi bukti transfer manual |
+| 14 | `disputes` | Pengajuan dan keputusan sengketa |
+| 15 | `withdrawals` | Payout Freelancer dan pengelompokan batch |
+| 16 | `reviews` | Rating Client kepada Freelancer (1× per order selesai) |
+| 17 | `notifications` | Notifikasi aktivitas pengguna |
 
 ---
 
 ## Aturan Bisnis Utama
 
-1. Satu akun reguler dapat berperan sebagai Client dan Freelancer. Pengguna baru otomatis dapat menggunakan mode Client. Profil Freelancer dibuat ketika pengguna mengaktifkan mode Freelancer.
-2. Admin menggunakan tipe akun khusus (`account_type = 'admin'`) dan tidak mendaftar melalui form registrasi umum.
-3. Client dan Freelancer berkomunikasi melalui chat teks yang terhubung dengan order.
-4. Freelancer mengirim Agreement Form (DP > 0 dan maksimal 50% dari total). Client memiliki waktu 3 × 24 jam untuk merespons. Agreement yang disetujui terkunci permanen.
-5. Setelah Agreement disetujui, Client memiliki 1 × 24 jam untuk membayar DP dan mengunggah bukti. Admin memiliki maksimal 1 × 24 jam untuk memverifikasi bukti.
-6. Pengerjaan dimulai setelah DP terverifikasi. Freelancer dapat mengirim update progres, preview, dan hasil akhir.
-7. Setelah preview, Client membayar sisa pembayaran. Link hasil final hanya dapat diakses setelah pelunasan diverifikasi Admin.
-8. Setelah final payment terverifikasi, Client memiliki 2 hari untuk menyetujui hasil atau meminta maksimal dua revisi minor sesuai ruang lingkup Agreement. Auto-approval tidak berlaku ketika sengketa aktif.
-9. Pembatalan sebelum DP diverifikasi dapat dilakukan langsung dengan alasan jelas. Pembatalan setelah DP diverifikasi masuk status `cancellation_review` untuk diputuskan Admin.
-10. Sengketa ditinjau Admin berdasarkan Agreement, komunikasi, bukti pembayaran, dan hasil pekerjaan.
-11. Payout Freelancer diproses setelah order selesai. Beberapa payout dapat dikelompokkan menggunakan `batch_code`.
-12. Hanya Client yang dapat memberikan rating kepada Freelancer, satu kali untuk setiap order yang selesai (`completed`).
+1. Satu akun reguler dapat berperan sebagai Client sekaligus Freelancer. Pengguna baru otomatis aktif sebagai Client; mode Freelancer aktif setelah melengkapi `freelancer_profiles`.
+2. Admin menggunakan tipe akun khusus (`account_type = 'admin'`) dan tidak dapat mendaftar melalui form registrasi publik.
+3. Freelancer mengirim Agreement Form dengan ketentuan **DP > 0 dan maksimal 50%** dari total biaya. Client memiliki waktu 3 × 24 jam untuk merespons; Agreement yang disetujui terkunci permanen.
+4. Setelah Agreement disetujui, Client memiliki 1 × 24 jam untuk membayar DP melalui **VA/QRIS (verifikasi otomatis via simulator)** atau **Transfer Bank Manual (Bank Aceh Syariah / BSI + wajib unggah bukti transfer, diverifikasi Admin maksimal 1 × 24 jam)**.
+5. Pengerjaan dimulai setelah DP terverifikasi (`in_progress`). File progres & pratinjau disimpan privat (maks. 20 MB), sedangkan hasil akhir & revisi dikirim dalam bentuk tautan eksternal (*delivery URL*).
+6. Link hasil akhir baru terbuka setelah pelunasan (*final payment*) terverifikasi. Client memiliki 2 hari untuk menyetujui hasil (`completed`) atau mengajukan maksimal **2 kali revisi minor**.
+7. Pembatalan sebelum DP terverifikasi langsung mengubah status menjadi `cancelled`; pembatalan setelah DP masuk dialihkan ke `cancellation_review` untuk diputuskan Admin.
+8. Sengketa (`disputed`) membekukan auto-approval dan diputuskan oleh Admin berdasarkan Agreement, chat, bukti pembayaran, dan progres kerja.
+9. Payout Freelancer diproses setelah pesanan selesai (`completed`), dan Client dapat memberikan 1 kali ulasan/rating pada pesanan yang selesai.
+
+---
+
+## Catatan Penting untuk Pengguna & Pengembang
+
+- **Proteksi Direktori:** Folder `app/`, `database/`, `storage/`, `.git/`, dan berkas `.env*` diblokir dari akses HTTP langsung (`403 Forbidden`). Semua berkas upload privat hanya dapat diakses melalui endpoint PHP terautentikasi (`pages/download-update.php` dan `pages/download-payment-proof.php`).
+- **Standar Kode:** Pertahankan **PHP Native + MySQLi OOP (`db(): mysqli`)** dengan *prepared statements*, sanitasi output `e()`, token CSRF pada form `POST`, dan `require_role()` pada halaman terproteksi.
+- **Jangan Commit File Sensitif:** Pastikan `.env` lokal dan berkas uji coba di `storage/uploads/` tidak ikut ter-commit ke Git.
 
 ---
 
 ## Tim Pengembang
 
-| Anggota | Username GitHub | Branch | Tanggung Jawab |
-|---|---|---|---|
-| Rafiq | [`RafiqMuzayyan`](https://github.com/RafiqMuzayyan) | `rafiq` | Koordinator proyek, repository, Order & Project Workflow |
-| Melgi | [`Darista-alt`](https://github.com/Darista-alt) | `melgi` | User & Marketplace |
-| Mamduh | [`Mamduhhh`](https://github.com/Mamduhhh) | `mamduh` | Payment & Admin Finance |
+Program Studi Teknik Informatika, Fakultas Teknik, **Universitas Malikussaleh** — Mata Kuliah Pemrograman Web.
 
-**Repository:** https://github.com/RafiqMuzayyan/FreelanceHub
+| Nama Anggota | NIM | Username GitHub | Branch | Tanggung Jawab |
+|---|---|---|---|---|
+| **Rafiq Muzayyan Nababan** | 250170129 | [`RafiqMuzayyan`](https://github.com/RafiqMuzayyan) | `rafiq` | Koordinator, integrasi, Order & Project Workflow, ERD 17 tabel, Simulator VA/QRIS |
+| **Darist Melgirona Ginting** | 250170127 | [`Darista-alt`](https://github.com/Darista-alt) | `melgi` | User, Autentikasi & Marketplace |
+| **Mamduh Ihsan** | 250170145 | [`Mamduhhh`](https://github.com/Mamduhhh) | `mamduh` | Payment, Panel Admin Finance & Notifikasi |
 
-### Alur Kolaborasi Git
-
-- `main` digunakan sebagai branch utama yang berisi hasil integrasi dan perubahan yang sudah diperiksa.
-- Setiap anggota bekerja pada branch masing-masing: `rafiq`, `melgi`, atau `mamduh`.
-- Perubahan dari branch anggota diajukan ke `main` melalui Pull Request / proses review integrator.
-- Sebelum mulai mengerjakan fitur baru, jalankan `git pull origin main` agar branch tetap sinkron.
-- Hindari melakukan pekerjaan langsung pada `main`.
-
----
-
-## Catatan untuk Kontributor dan AI Assistant
-
-Sebelum mengubah atau menambahkan kode:
-
-1. Baca README ini dan skema `database/freelancehub.sql`.
-2. Pertahankan teknologi **PHP Native + MySQLi OOP (`db(): mysqli`)**; jangan menambahkan framework atau mencampur dengan PDO tanpa persetujuan tim.
-3. Ikuti pembagian modul dan branch yang sudah disepakati.
-4. Jangan mengubah aturan bisnis, status order, skema database, atau alur pembayaran tanpa membahasnya dengan tim.
-5. Gunakan prepared statements MySQLi, validasi input, escaping output (`e()`), CSRF token untuk aksi POST penting, session yang aman, dan `require_role()` pada halaman terproteksi.
-6. Jangan menyimpan password, kredensial, file `.env`, atau file upload uji coba di `storage/uploads/` ke repository.
-
----
-
-**Status proyek:** Autentikasi dasar (Melgi) dan modul Order & Project Workflow (Rafiq) telah selesai dan terintegrasi di `main`. Tahap selanjutnya adalah penyelesaian modul Marketplace/Profil (Melgi) serta Payment & Admin Finance (Mamduh).
+**Repository:** [https://github.com/RafiqMuzayyan/FreelanceHub](https://github.com/RafiqMuzayyan/FreelanceHub)
