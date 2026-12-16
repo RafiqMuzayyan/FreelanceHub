@@ -82,7 +82,6 @@ require BASE_PATH . '/app/includes/navbar.php';
             <p class="eyebrow">Kategori Layanan</p>
             <h2 class="h2">Kategori Populer</h2>
           </div>
-          <a href="<?= e(app_url('pages/explore-services.php')) ?>" class="btn btn-outline btn-sm">Semua Kategori</a>
         </div>
 
         <?php if (empty($categories)): ?>

@@ -1,0 +1,30 @@
+Options -Indexes
+DirectoryIndex index.php
+
+ErrorDocument 401 /FreelanceHub/pages/error.php?code=401
+ErrorDocument 403 /FreelanceHub/pages/error.php?code=403
+ErrorDocument 404 /FreelanceHub/pages/error.php?code=404
+ErrorDocument 500 /FreelanceHub/pages/error.php?code=500
+
+<FilesMatch "^(?:\.env(?:\..*)?|\.gitignore)$">
+    Require all denied
+</FilesMatch>
+
+RewriteEngine On
+RewriteBase /FreelanceHub/
+
+# Jangan tulis ulang halaman error sendiri
+RewriteRule ^pages/error\.php$ - [END]
+
+# Blokir folder internal -> 403 kustom
+RewriteRule ^(app|database|storage|\.git)(/|$) pages/error.php?code=403 [END,NC]
+
+# Direktori tanpa index.php -> 403 kustom
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteCond %{REQUEST_FILENAME}/index.php !-f
+RewriteRule ^.+ pages/error.php?code=403 [END]
+
+# URL tidak ditemukan -> 404 kustom
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^.+ pages/error.php?code=404 [END]
