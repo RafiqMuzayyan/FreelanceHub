@@ -6,6 +6,7 @@ require_once __DIR__ . '/../app/bootstrap.php';
 require_once BASE_PATH . '/app/functions/orders.php';
 require_once BASE_PATH . '/app/functions/order-helpers.php';
 require_once BASE_PATH . '/app/functions/payment.php';
+require_once BASE_PATH . '/app/functions/payment-simulator.php';
 require_once BASE_PATH . '/app/guards/role-check.php';
 require_role('client');
 
@@ -32,7 +33,22 @@ $errors = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $paymentType = 'dp';
-    require_once BASE_PATH . '/app/actions/payment/upload-proof.php';
+
+    if (($_POST['action'] ?? '') === 'select_payment_channel' && $payment !== null) {
+        if (!verify_csrf_token((string) ($_POST['csrf_token'] ?? ''))) {
+            $errors[] = 'Sesi formulir tidak valid. Silakan muat ulang halaman.';
+        } else {
+            $channelId = (int) ($_POST['payment_channel_id'] ?? 0);
+            $res = assign_payment_channel_and_generate((int) $payment['id'], $currentUserId, $channelId);
+            if ($res['ok']) {
+                set_flash('success', $res['message']);
+                redirect('client/dp-payment.php?order_id=' . $orderId);
+            }
+            $errors[] = $res['message'];
+        }
+    } else {
+        require_once BASE_PATH . '/app/actions/payment/upload-proof.php';
+    }
 
     if ($errors !== []) {
         $payment = ($agreement !== null) ? ensure_dp_payment_for_order($orderId) : null;
@@ -212,16 +228,32 @@ require_once BASE_PATH . '/app/includes/client-layout-start.php';
                   </div>
                 </div>
               <?php endif; ?>
+              
+              <?php
+                $paymentType = 'dp';
+                require BASE_PATH . '/app/includes/payment-va-qris-box.php';
+              ?>
 
               <div class="card stack-md">
                 <div class="between">
-                  <h2 class="h4">Instruksi Transfer Rekening Platform (Simulasi Manual)</h2>
+                  <div>
+                    <span class="badge badge-warning mb-2">Opsi 2 &bull; Verifikasi Admin</span>
+                    <h2 class="h4"><?= $isRejectedReupload ? 'Transfer Bank Manual (Upload Ulang Bukti DP)' : 'Transfer Bank Manual (Wajib Kirim Bukti)' ?></h2>
+                  </div>
                   <span class="price-text h4"><?= e(format_rupiah($payment['amount'])) ?></span>
                 </div>
-                <p class="body-sm text-muted">
-                  Silakan lakukan transfer DP tepat sebesar <strong><?= e(format_rupiah($payment['amount'])) ?></strong> ke salah satu rekening resmi platform di bawah ini (tidak menggunakan payment gateway otomatis):
-                </p>
+
+                <div class="alert alert-info">
+                  <div class="alert-content">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                    <span class="body-sm">
+                      Jika memilih transfer bank manual, Anda <strong>wajib mengunggah bukti transfer</strong> di formulir di bawah ini agar pembayaran DP sebesar <strong><?= e(format_rupiah($payment['amount'])) ?></strong> dapat diperiksa dan diverifikasi Admin (maksimal <strong>1 &times; 24 jam</strong>).
+                    </span>
+                  </div>
+                </div>
+
                 <div class="stack-xs">
+                  <span class="caption text-muted">Rekening Resmi Platform (Transfer sesuai nominal tepat):</span>
                   <?php foreach ($bankAccounts as $bank): ?>
                     <div class="file-row">
                       <div>
@@ -232,10 +264,9 @@ require_once BASE_PATH . '/app/includes/client-layout-start.php';
                     </div>
                   <?php endforeach; ?>
                 </div>
-              </div>
 
-              <div class="card stack-md">
-                <h2 class="h4"><?= $isRejectedReupload ? 'Upload Ulang Bukti Pembayaran DP' : 'Upload Bukti Pembayaran DP' ?></h2>
+                <hr class="divider" style="margin:4px 0;">
+
                 <form class="stack-md" method="POST" action="" enctype="multipart/form-data">
                   <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                   <input type="hidden" name="action" value="upload_payment_proof">
@@ -245,13 +276,13 @@ require_once BASE_PATH . '/app/includes/client-layout-start.php';
                     <span class="dropzone__icon">
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                     </span>
-                    <strong class="body-sm">Pilih atau Seret File Bukti Transfer DP <span class="form-required">*</span></strong>
-                    <p class="caption" data-dropzone-status>Seret &amp; lepas file bukti transfer ke sini, atau klik untuk memilih file.</p>
+                    <strong class="body-sm">Unggah Bukti Transfer DP (Wajib untuk Transfer Manual) <span class="form-required">*</span></strong>
+                    <p class="caption" data-dropzone-status>Seret &amp; lepas foto/PDF bukti transfer ke sini, atau klik untuk memilih file.</p>
                     <p class="caption">Maksimal 3 MB &bull; Format yang didukung: JPG/JPEG, PNG, WEBP, PDF.</p>
                   </div>
 
                   <div class="cluster">
-                    <button type="submit" class="btn btn-primary"><?= $isRejectedReupload ? 'Kirim Ulang Bukti DP' : 'Kirim Bukti Pembayaran DP' ?></button>
+                    <button type="submit" class="btn btn-primary"><?= $isRejectedReupload ? 'Kirim Ulang Bukti Transfer DP' : 'Kirim Bukti Transfer DP' ?></button>
                     <a href="<?= e(app_url('client/agreement-review.php?order_id=' . (int) $order['id'])) ?>" class="btn btn-outline">Lihat Agreement</a>
                   </div>
                 </form>

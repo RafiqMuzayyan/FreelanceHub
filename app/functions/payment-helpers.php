@@ -9,13 +9,13 @@ function get_platform_bank_accounts(): array
 {
     return [
         [
-            'bank_name' => 'Bank BCA',
-            'account_number' => '8810-4429-10',
+            'bank_name' => 'Bank Aceh Syariah',
+            'account_number' => '010-01-99-004429-1',
             'account_holder' => 'PT FreelanceHub Indonesia',
         ],
         [
-            'bank_name' => 'Bank Mandiri',
-            'account_number' => '137-00-9988221-4',
+            'bank_name' => 'Bank Syariah Indonesia (BSI)',
+            'account_number' => '718-8822-991',
             'account_holder' => 'PT FreelanceHub Indonesia',
         ],
     ];
