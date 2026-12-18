@@ -155,7 +155,7 @@ require BASE_PATH . '/app/includes/navbar.php';
                           <?= e($service['title']) ?>
                         </a>
                         <a href="<?= e(app_url('pages/freelancer-profile.php?id=' . (int) $service['freelancer_id'])) ?>" class="service-card__freelancer">
-                          <span class="avatar avatar-sm"><img src="<?= e($avatarUrl) ?>" alt="<?= e($service['freelancer_name']) ?>"></span>
+                          <?= render_avatar($service['freelancer_avatar'] ?? null, (string) $service['freelancer_name'], 'sm', $avatarUrl) ?>
                           <span><?= e($service['freelancer_name']) ?></span>
                         </a>
                         <div class="service-card__footer">

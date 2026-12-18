@@ -24,9 +24,15 @@ require_once BASE_PATH . '/app/includes/header.php';
     <section class="auth-shell">
       <div class="auth-card stack-md">
         <div>
-          <span class="eyebrow">Pendaftaran Akun Reguler</span>
+          <div class="between">
+            <span class="eyebrow">Pendaftaran Akun</span>
+            <a href="<?= e(app_url('index.php')) ?>" class="btn btn-ghost btn-sm">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+              Beranda
+            </a>
+          </div>
           <h1 class="h2 mt-1">Buat Akun FreelanceHub</h1>
-          <p class="body-sm text-muted">Satu akun reguler dapat digunakan untuk memesan jasa sebagai Client sekaligus menawarkan layanan sebagai Freelancer.</p>
+          <p class="body-sm text-muted">Satu akun dapat digunakan untuk memesan jasa sebagai Client sekaligus menawarkan layanan sebagai Freelancer.</p>
         </div>
 
         <?php if ($flashError): ?>
@@ -90,7 +96,7 @@ require_once BASE_PATH . '/app/includes/header.php';
           <div class="form-field">
             <label class="check-row">
               <input type="checkbox" name="agree_terms" value="1" required>
-              <span class="caption">Saya menyetujui Terms &amp; Conditions dan Privacy Policy.</span>
+              <span class="caption">Saya menyetujui <a href="<?= e(app_url('pages/terms.php')) ?>" target="_blank" rel="noopener noreferrer" class="text-primary"><strong>Terms &amp; Conditions</strong></a> dan <a href="<?= e(app_url('pages/privacy.php')) ?>" target="_blank" rel="noopener noreferrer" class="text-primary"><strong>Privacy Policy</strong></a>.</span>
             </label>
             <?php if (isset($errors['agree_terms'])): ?>
               <span class="form-error"><?= e($errors['agree_terms']) ?></span>

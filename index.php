@@ -148,7 +148,7 @@ require BASE_PATH . '/app/includes/navbar.php';
                     <?= e($service['title']) ?>
                   </a>
                   <a href="<?= e(app_url('pages/freelancer-profile.php?id=' . (int) $service['freelancer_id'])) ?>" class="service-card__freelancer">
-                    <span class="avatar avatar-sm"><img src="<?= e($avatarUrl) ?>" alt="<?= e($service['freelancer_name']) ?>"></span>
+                    <?= render_avatar($service['freelancer_avatar'] ?? null, (string) $service['freelancer_name'], 'sm', $avatarUrl) ?>
                     <span><?= e($service['freelancer_name']) ?></span>
                   </a>
                   <div class="service-card__footer">
@@ -184,7 +184,7 @@ require BASE_PATH . '/app/includes/navbar.php';
               <?php $flAvatar = get_avatar_url($fl['avatar_path'] ?? null, (int) $fl['id']); ?>
               <article class="freelancer-card">
                 <div class="freelancer-card__head">
-                  <span class="avatar avatar-lg"><img src="<?= e($flAvatar) ?>" alt="<?= e($fl['full_name']) ?>"></span>
+                  <?= render_avatar($fl['avatar_path'] ?? null, (string) $fl['full_name'], 'lg', $flAvatar) ?>
                   <div style="min-width:0;">
                     <a href="<?= e(app_url('pages/freelancer-profile.php?id=' . (int) $fl['id'])) ?>" class="h5"><?= e($fl['full_name']) ?></a>
                     <p class="caption"><?= e($fl['headline'] ?: 'Freelancer') ?></p>

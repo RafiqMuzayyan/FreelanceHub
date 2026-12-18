@@ -719,3 +719,15 @@
   font-weight: 700;
   text-align: right;
 }
+
+.avatar-initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-primary, #4F5A46);
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 0.75em;
+  letter-spacing: 0.02em;
+  user-select: none;
+}

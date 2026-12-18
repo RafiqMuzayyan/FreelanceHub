@@ -21,7 +21,11 @@ $activeNav = $activeNav ?? '';
       </nav>
       <div class="header-actions">
         <?php if (is_logged_in()): ?>
-          <a href="<?= e(app_url('client/my-orders.php')) ?>" class="btn btn-outline btn-sm">Pesanan Saya</a>
+          <?php if (($_SESSION['user']['account_type'] ?? '') === 'admin'): ?>
+            <a href="<?= e(app_url('admin/dashboard.php')) ?>" class="btn btn-outline btn-sm">Dashboard</a>
+          <?php else: ?>
+            <a href="<?= e(app_url('client/my-orders.php')) ?>" class="btn btn-outline btn-sm">Pesanan Saya</a>
+          <?php endif; ?>
           <?php
           $logoutBtnClass = 'btn btn-ghost btn-sm';
           require BASE_PATH . '/app/includes/logout-button.php';
@@ -44,8 +48,12 @@ $activeNav = $activeNav ?? '';
     <a href="<?= e(app_url('pages/faq.php')) ?>" class="public-nav__link<?= $activeNav === 'faq' ? ' is-active' : '' ?>">FAQ</a>
     <hr class="divider" style="margin:8px 0;">
     <div class="cluster mt-2">
-      <?php if (is_logged_in()): ?>
-        <a href="<?= e(app_url('client/my-orders.php')) ?>" class="btn btn-outline btn-sm" style="flex:1;">Pesanan Saya</a>
+     <?php if (is_logged_in()): ?>
+        <?php if (($_SESSION['user']['account_type'] ?? '') === 'admin'): ?>
+          <a href="<?= e(app_url('admin/dashboard.php')) ?>" class="btn btn-outline btn-sm" style="flex:1;">Dashboard</a>
+        <?php else: ?>
+          <a href="<?= e(app_url('client/my-orders.php')) ?>" class="btn btn-outline btn-sm" style="flex:1;">Pesanan Saya</a>
+        <?php endif; ?>
         <?php
         $logoutBtnClass = 'btn btn-ghost btn-sm';
         require BASE_PATH . '/app/includes/logout-button.php';

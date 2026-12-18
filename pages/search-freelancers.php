@@ -130,9 +130,7 @@ require BASE_PATH . '/app/includes/navbar.php';
                     <?php $avatarUrl = get_avatar_url($fl['avatar_path'] ?? null, (int) $fl['id']); ?>
                     <article class="freelancer-card">
                       <div class="freelancer-card__head">
-                        <span class="avatar avatar-lg">
-                          <img src="<?= e($avatarUrl) ?>" alt="<?= e($fl['full_name']) ?>">
-                        </span>
+                        <?= render_avatar($fl['avatar_path'] ?? null, (string) $fl['full_name'], 'lg', $avatarUrl) ?>
                         <div style="min-width:0;">
                           <a href="<?= e(app_url('pages/freelancer-profile.php?id=' . (int) $fl['id'])) ?>" class="h5"><?= e($fl['full_name']) ?></a>
                           <p class="caption"><?= e($fl['headline'] ?: 'Freelancer') ?></p>

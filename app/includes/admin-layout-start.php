@@ -68,7 +68,7 @@ $currentUserName = $_SESSION['user']['full_name'] ?? 'Administrator';
         <div class="app-topbar__right">
           <?php require BASE_PATH . '/app/includes/notification-dropdown.php'; ?>
           <div class="cluster-sm">
-            <span class="avatar avatar-sm"><img src="<?= e($assetBase) ?>/images/avatars/admin.svg" alt="<?= e($currentUserName) ?>"></span>
+            <?= render_avatar($_SESSION['user']['avatar_path'] ?? null, (string) $currentUserName, 'sm') ?>
             <span class="body-sm truncate" style="max-width:140px;"><?= e(f($currentUserName)) ?></span>
           </div>
         </div>
