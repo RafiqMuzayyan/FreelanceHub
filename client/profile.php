@@ -124,9 +124,7 @@ require BASE_PATH . '/app/includes/client-layout-start.php';
 
             <aside class="card stack-md">
               <div class="cluster">
-                <span class="avatar avatar-xl">
-                  <img src="<?= e($avatarUrl) ?>" alt="<?= e($user['full_name']) ?>">
-                </span>
+                <?= render_avatar($user['avatar_path'] ?? null, (string) $user['full_name'], 'xl', $avatarUrl) ?>
                 <div>
                   <h2 class="h4"><?= e($user['full_name']) ?></h2>
                   <p class="caption">

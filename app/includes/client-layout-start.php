@@ -72,7 +72,7 @@ $topbarAvatarUrl = $currentUserId > 0
           <div class="dropdown">
             <button type="button" class="btn btn-outline btn-sm" data-dropdown-toggle="role-switcher-menu" aria-expanded="false">
 
-              <span class="avatar avatar-sm"><img src="<?= e($assetBase) ?>/images/avatars/rafiq.svg" alt="<?= e($currentUserName) ?>"></span>
+              <?= render_avatar($_SESSION['user']['avatar_path'] ?? null, (string) $currentUserName, 'sm') ?>
               <span class="truncate" style="max-width:110px;"><?= e(f($currentUserName)) ?></span>
 
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>

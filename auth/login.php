@@ -24,8 +24,15 @@ require_once BASE_PATH . '/app/includes/header.php';
   <main id="main-content">
     <section class="auth-shell">
       <div class="auth-card stack-md">
+        
         <div>
-          <span class="eyebrow">Akses Akun</span>
+          <div class="between">
+            <span class="eyebrow">Akses Akun</span>
+            <a href="<?= e(app_url('index.php')) ?>" class="btn btn-ghost btn-sm">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+              Beranda
+            </a>
+          </div>
           <h1 class="h2 mt-1">Masuk ke FreelanceHub</h1>
           <p class="body-sm text-muted">Satu akun reguler dapat berperan sebagai Client maupun Freelancer. Admin memakai akun khusus terpisah.</p>
         </div>
